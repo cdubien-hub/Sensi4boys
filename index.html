@@ -1,0 +1,2444 @@
+<!doctype html>
+<html lang="fr" class="v2">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Débugge les clichés</title>
+<style>
+/* Police Montserrat hébergée localement (aucune requête vers Google) */
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:300;font-display:swap;src:url("fonts/montserrat-latin-300-normal.woff2") format("woff2");}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/montserrat-latin-400-normal.woff2") format("woff2");}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/montserrat-latin-500-normal.woff2") format("woff2");}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/montserrat-latin-700-normal.woff2") format("woff2");}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:800;font-display:swap;src:url("fonts/montserrat-latin-800-normal.woff2") format("woff2");}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:900;font-display:swap;src:url("fonts/montserrat-latin-900-normal.woff2") format("woff2");}
+/* ===== PALETTE & THÈMES CHARTE BECOMTECH ===== */
+:root, :root.v2 {
+  --blue: #335B90;
+  --blue-dark: #1E3A61;
+  --blue-light: #7CA4D8;
+  --yellow: #FFD13C;
+  --yellow-dark: #D4A300;
+  --red: #D23347;
+  --red-dark: #9B1D2E;
+  --ok: #22C55E;
+  --ok-dark: #15803D;
+
+  /* Mode sombre par défaut */
+  --bg: #070D17;
+  --bg-grid: rgba(51, 91, 144, 0.14);
+  --surface: #111E32;
+  --surface-2: #1A2D49;
+  --ink: #FFFFFF;
+  --muted: #A9B8CE;
+  --line: #2C4870;
+  --border-strong: #3A5F91;
+  --shadow-card: #02050A;
+  --blue-ink: #8FB5E8;
+  --red-ink: #FF7586;
+  --pink: #F4B6C2;
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+:root[data-theme="light"] {
+  --bg: #F4F7FB;
+  --bg-grid: rgba(51, 91, 144, 0.08);
+  --surface: #FFFFFF;
+  --surface-2: #E8EEF6;
+  --ink: #0D1726;
+  --muted: #4A5B73;
+  --line: #CBD6E6;
+  --border-strong: #0D1726;
+  --shadow-card: #0D1726;
+  --blue-ink: #335B90;
+  --red-ink: #D23347;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(51, 91, 144, 0.28), transparent 36%),
+    radial-gradient(circle at 88% 85%, rgba(210, 51, 71, 0.16), transparent 36%),
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+/* ===== TOPBAR GAMING GLASS & NÉO-BRUTALISTE ===== */
+.bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 15;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 2px solid var(--line);
+}
+.bar-in {
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.logo { color: inherit; text-decoration: none; border-radius: 10px; }
+.logo:hover { opacity: .85; }
+.logo:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.logo svg { width: 32px; height: 32px; flex: none; }
+.logo strong { font-weight: 900; }
+.logo span { font-weight: 300; }
+
+.lvlname {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Badges XP & Combo */
+.combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(210, 51, 71, 0.18);
+  border: 2px solid var(--red);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(.34,1.56,.64,1);
+}
+.combo[hidden] { display: none; }
+.combo.pop { transform: scale(1.22) rotate(-3deg); background: var(--red); color: #fff; }
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #000;
+  border: 2px solid #000;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+  font-weight: 900;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  transition: transform 0.22s cubic-bezier(.34,1.56,.64,1);
+}
+.score.bump { transform: scale(1.2); background: var(--ok); color: #fff; }
+
+.icon {
+  border: 2px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  font-size: 1.05rem;
+  flex: none;
+  box-shadow: 0 3px 0 var(--shadow-card);
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon:hover { border-color: var(--yellow); transform: translateY(-1px); }
+.icon:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow-card); }
+.icon.on { background: var(--yellow); color: #000; border-color: #000; }
+
+/* Barre de progression hachurée tricolore BECOMTECH */
+.prog { height: 9px; background: var(--surface-2); overflow: hidden; }
+.prog i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--yellow) 0 10px,
+    var(--blue) 10px 20px,
+    var(--red) 20px 30px
+  );
+  transition: width 0.45s cubic-bezier(.22,1,.36,1);
+}
+
+/* ===== CONTENEUR PRINCIPAL & CARTE D'ÉCRAN ===== */
+main {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 14px 16px 72px;
+}
+#scr {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 2.5px solid var(--border-strong);
+  border-radius: 22px;
+  padding: clamp(18px, 4vw, 30px);
+  box-shadow: 0 8px 0 var(--shadow-card), 0 20px 40px rgba(0,0,0,0.28);
+  animation: cardIn 0.28s cubic-bezier(.22,1,.36,1);
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 6px 4px;
+  min-height: 38px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: color 0.15s, transform 0.15s;
+}
+.back:hover { color: var(--yellow); transform: translateX(-3px); }
+.back:disabled { visibility: hidden; }
+
+/* ===== TYPOGRAPHIE CHARTE (Montserrat 900 -> 300) ===== */
+.kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(51, 91, 144, 0.25);
+  border: 1.5px solid var(--blue-light);
+  color: var(--yellow);
+  font-weight: 800;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+}
+:root[data-theme="light"] .kicker { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+.q {
+  font-weight: 900;
+  font-size: clamp(1.38rem, 4.8vw, 1.95rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin: 0 0 18px;
+}
+.lead { font-size: 1.02rem; font-weight: 500; margin: 0 0 18px; max-width: 60ch; color: var(--ink); opacity: 0.92; }
+.small { font-size: 0.84rem; font-weight: 400; color: var(--muted); }
+.src, .demo { font-size: 0.78rem; font-weight: 300; color: var(--muted); margin-top: 8px; }
+
+/* ===== BOUTONS TACTILES 3D "CHUNKY" ===== */
+.btn {
+  display: block;
+  width: 100%;
+  border: 2.5px solid #000;
+  border-radius: 14px;
+  padding: 15px 18px;
+  min-height: 56px;
+  font-weight: 800;
+  font-size: 1rem;
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--blue-dark);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 var(--blue-dark); filter: brightness(1.06); }
+.btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--blue-dark); }
+.btn.center { text-align: center; }
+
+.btn.alt {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--border-strong);
+  box-shadow: 0 5px 0 var(--shadow-card);
+}
+.btn.alt:hover:not(:disabled) { border-color: var(--yellow); box-shadow: 0 7px 0 var(--shadow-card); }
+.btn.alt:active:not(:disabled) { box-shadow: 0 2px 0 var(--shadow-card); }
+
+.btn.yellow {
+  background: var(--yellow);
+  color: #000;
+  border-color: #000;
+  box-shadow: 0 5px 0 var(--yellow-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 900;
+}
+.btn.yellow:hover:not(:disabled) { box-shadow: 0 7px 0 var(--yellow-dark); }
+.btn.yellow:active:not(:disabled) { box-shadow: 0 2px 0 var(--yellow-dark); }
+
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn.ok { background: var(--ok) !important; color: #fff !important; border-color: #000 !important; box-shadow: 0 5px 0 var(--ok-dark) !important; opacity: 1; }
+.btn.sel { background: rgba(255, 209, 60, 0.18); border-color: var(--yellow); outline: 2px solid var(--yellow); outline-offset: -2px; }
+:root[data-theme="light"] .btn.sel { background: #FFF5CC; color: #000; }
+
+.stack { display: grid; gap: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two .btn { text-align: center; font-size: 1.18rem; font-weight: 900; }
+.mt { margin-top: 20px; }
+
+/* ===== FEEDBACK, ERREURS & RÉVÉLATIONS ===== */
+.shake { animation: shake 0.36s; }
+@keyframes shake {
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+.no { background: var(--red) !important; color: #fff !important; box-shadow: 0 5px 0 var(--red-dark) !important; }
+.msg { margin-top: 14px; font-weight: 800; color: var(--red-ink); min-height: 1.5em; }
+
+.reveal {
+  margin-top: 22px;
+  padding: 20px;
+  border: 2px solid var(--yellow);
+  border-left: 8px solid var(--yellow);
+  background: var(--surface-2);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 var(--shadow-card);
+  animation: pop 0.32s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.reveal .big {
+  font-weight: 900;
+  font-size: clamp(2.4rem, 10vw, 3.8rem);
+  line-height: 1;
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 rgba(210, 51, 71, 0.6);
+  margin-bottom: 12px;
+}
+:root[data-theme="light"] .reveal .big { color: var(--red); text-shadow: 3px 3px 0 var(--yellow); }
+.reveal p { margin: 0 0 10px; }
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border: 2px dashed var(--red-ink);
+  color: var(--red-ink);
+  border-radius: 8px;
+  padding: 3px 10px;
+  margin: 4px 0 10px;
+}
+.pod {
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  border: 2px solid var(--blue-light);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.pod summary { cursor: pointer; font-weight: 800; color: var(--yellow); }
+:root[data-theme="light"] .pod summary { color: var(--blue); }
+
+.fly {
+  position: fixed;
+  z-index: 50;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: #fff;
+  border: 2px solid #000;
+  font-weight: 900;
+  font-size: 1.15rem;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+/* ===== STICKERS </> & SÉPARATEURS CHARTE ===== */
+.chev {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 16px;
+  background: var(--red);
+  color: #fff;
+  border: 3px solid #000;
+  box-shadow: 5px 5px 0 var(--yellow);
+  transform: rotate(-3deg);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0 0 18px;
+}
+.bug {
+  font-weight: 900;
+  font-size: clamp(1.2rem, 4.5vw, 1.65rem);
+  line-height: 1.3;
+  display: inline;
+  color: var(--yellow);
+  background: linear-gradient(var(--red), var(--red)) no-repeat 0 56% / 0 0.24em;
+}
+:root[data-theme="light"] .bug { color: var(--blue); }
+.bug.fixed { animation: strike 0.7s 0.25s forwards; }
+@keyframes strike { to { background-size: 100% 0.24em; } }
+
+/* Séparateur officiel </> </> </> de la charte (page 24) */
+.hatch {
+  position: relative;
+  height: 26px;
+  margin: 24px 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.hatch::before {
+  content: "</> </> </> </> </> </> </> </> </> </> </> </> </> </> </> </> </> </>";
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 0.85rem;
+  letter-spacing: 0.18em;
+  color: var(--blue-light);
+  opacity: 0.65;
+}
+
+.count {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(circle, var(--blue) 0%, #070D17 85%);
+  color: var(--yellow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: min(44vw, 15rem);
+  text-shadow: 8px 8px 0 var(--red);
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  padding: 14px 18px;
+  background: var(--yellow);
+  color: #000;
+  border: 2.5px solid #000;
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--yellow-dark);
+  font-weight: 900;
+}
+.badge .b { font-size: 2.1rem; }
+
+/* ===== LEADERBOARD ===== */
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.board li.me {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--yellow);
+  box-shadow: 0 4px 0 var(--blue-dark);
+  transform: scale(1.01);
+}
+.board .r {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.board li:first-child .r { background: var(--yellow); color: #000; }
+.board .n { flex: 1; font-weight: 800; }
+.board .s { font-weight: 900; color: var(--yellow); }
+:root[data-theme="light"] .board li:not(.me) .s { color: var(--blue); }
+
+/* ===== CHIPS, TRI (RAYONS) & ORDRE ===== */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; min-height: 10px; }
+.chip {
+  border: 2.5px solid var(--blue-light);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 48px;
+  box-shadow: 0 4px 0 var(--shadow-card);
+  transition: transform 0.12s, background 0.15s;
+}
+.chip:hover { transform: translateY(-2px); border-color: var(--yellow); }
+.chip.sel { background: var(--yellow); border-color: #000; color: #000; transform: translateY(-2px) scale(1.03); }
+
+.buckets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bucket {
+  border: 2.5px dashed var(--blue-light);
+  border-radius: 16px;
+  padding: 14px;
+  min-height: 160px;
+  background: var(--surface-2);
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  transition: transform 0.12s, border-color 0.15s;
+}
+.bucket:hover { transform: translateY(-2px); border-color: var(--yellow); }
+.bucket.blue { background: var(--blue); border-style: solid; border-color: #000; color: #fff; box-shadow: 0 5px 0 var(--blue-dark); }
+.bucket.pink { background: #F4B6C2; border-style: solid; border-color: #000; color: #000; box-shadow: 0 5px 0 #C47A89; }
+.bucket h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
+.bucket .in {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 800;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin-top: 7px;
+  animation: pop 0.22s ease-out;
+}
+.bucket .in small { display: block; font-weight: 500; color: var(--muted); }
+
+.slots { display: grid; gap: 8px; margin-bottom: 16px; counter-reset: s; }
+.slot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border: 2px dashed var(--line);
+  background: rgba(0,0,0,0.14);
+  border-radius: 12px;
+  min-height: 50px;
+  font-weight: 800;
+}
+.slot::before {
+  counter-increment: s;
+  content: counter(s);
+  font-weight: 900;
+  background: var(--blue);
+  color: #fff;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  flex: none;
+}
+.slot.full { border-style: solid; border-color: var(--yellow); background: var(--surface-2); }
+
+/* ===== PAIRES D'INVENTRICES + AVATARS BARRE DIAGONALE CHARTE ===== */
+.match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair-0 { background: #335B90 !important; color: #fff !important; border-color: #000 !important; }
+.pair-1 { background: #D23347 !important; color: #fff !important; border-color: #000 !important; }
+.pair-2 { background: #FFD13C !important; color: #000 !important; border-color: #000 !important; }
+.pair-3 { background: #22C55E !important; color: #fff !important; border-color: #000 !important; }
+[class*="pair-"]:disabled { opacity: 1; }
+
+.L { display: flex; align-items: center; gap: 10px; position: relative; overflow: hidden; }
+.L { flex-direction: column; text-align: center; justify-content: center; }
+.L img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; flex: none; border: 2.5px solid var(--yellow); position: relative; z-index: 1; }
+
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 6px 0 16px; }
+.duo figure { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; font-weight: 800; font-size: 1rem; position: relative; }
+/* Barre diagonale jaune/bleue de la charte BECOMTECH (page 29) derrière l'avatar rond */
+.duo figure::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 8px);
+  top: -8px;
+  width: 16px;
+  height: 150px;
+  background: var(--yellow);
+  transform: rotate(24deg);
+  border-radius: 3px;
+  z-index: 0;
+}
+.duo figure:nth-child(2)::before { background: var(--blue-light); }
+.duo img { position: relative; z-index: 1; width: clamp(110px, 30vw, 150px); height: clamp(110px, 30vw, 150px); border-radius: 50%; object-fit: cover; border: 3px solid var(--ink); filter: contrast(1.06); }
+.duo figcaption { position: relative; z-index: 1; }
+.duo small { display: block; font-weight: 500; color: var(--muted); font-size: .86rem; }
+
+/* ===== SONDAGES & SLIDER ===== */
+.bars { display: grid; gap: 8px; margin-top: 10px; }
+.barrow { position: relative; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; padding: 10px 14px; font-weight: 800; }
+.barrow i { position: absolute; inset: 0 auto 0 0; background: var(--blue); opacity: 0.38; }
+.barrow.mine i { background: var(--yellow); opacity: 0.85; }
+.barrow.mine span, .barrow.mine b { color: #000; }
+:root:not([data-theme="light"]) .barrow.mine { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+.barrow span, .barrow b { position: relative; }
+.barrow b { float: right; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--yellow), var(--red));
+  border: 2px solid #000;
+  margin: 14px 0 8px;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 3px solid #000;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.5);
+}
+.scale { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 800; color: var(--muted); }
+.avg { position: relative; height: 28px; margin-top: 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; }
+.avg span { position: absolute; top: -5px; width: 8px; height: 36px; border-radius: 4px; border: 1.5px solid #000; transform: translateX(-4px); }
+
+/* ===== POST RÉSEAUX SOCIAUX, SIMULATION IA & VIDÉO ===== */
+.post {
+  max-width: 340px;
+  margin: 0 auto 18px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 2.5px solid var(--border-strong);
+  box-shadow: 0 8px 0 var(--shadow-card);
+}
+.post-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 800; font-size: 0.9rem; }
+.post-h i { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--yellow)); border: 2px solid #000; flex: none; }
+.post-h small { display: block; font-weight: 400; color: var(--muted); }
+.post-img {
+  aspect-ratio: 4/5;
+  background: radial-gradient(circle at 50% 25%, #2b192e, #090d16 75%);
+  color: #fff;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  position: relative;
+}
+.post-img { background-size: cover; background-position: center 20%; justify-content: flex-end !important; }
+.post-img.nobg::after, .post-img-unused::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 58%;
+  height: 62%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 50% 22%, #3a4659 0 18%, transparent 19%), radial-gradient(ellipse at 50% 100%, #3a4659 0 48%, transparent 49%);
+  opacity: 0.45;
+}
+.post-img p { position: relative; z-index: 1; margin: 0; font-weight: 900; text-shadow: 0 2px 8px #000; }
+.post-img .t { font-size: 1.38rem; color: var(--yellow); text-transform: uppercase; }
+
+.frame {
+  aspect-ratio: 16/9;
+  width: 100%;
+  margin: 0 auto 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  border: 2.5px solid #000;
+  box-shadow: 0 6px 0 var(--shadow-card);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.frame::before { content: "</>"; position: absolute; top: 14px; left: 18px; font-weight: 900; font-size: 2.4rem; color: var(--yellow); }
+.frame p { margin: 0 0 6px; font-weight: 700; }
+
+.cvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 8px; margin-bottom: 18px; }
+.cv {
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-top: 5px solid var(--blue);
+  border-radius: 10px;
+  padding: 9px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.cv b { display: block; font-size: 0.88rem; font-weight: 900; margin-bottom: 2px; }
+.cv.big { font-size: 0.94rem; padding: 16px; position: relative; border-width: 2px; border-top-width: 6px; }
+.cv.big b { font-size: 1.1rem; color: var(--yellow); }
+:root[data-theme="light"] .cv.big b { color: var(--blue); }
+
+.kw { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.kw span { padding: 5px 12px; border-radius: 999px; background: var(--surface-2); border: 1.5px solid var(--line); font-weight: 800; font-size: 0.84rem; transition: all 0.3s; }
+.kw span.on { background: var(--red); border-color: #000; color: #fff; transform: scale(1.05); }
+.load { height: 16px; border-radius: 999px; background: var(--bg); border: 2px solid var(--line); overflow: hidden; }
+.load i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(-45deg, var(--red) 0 10px, var(--yellow) 10px 20px); transition: width 2.4s linear; }
+.stamp {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  transform: rotate(-12deg);
+  border: 3px solid var(--red);
+  color: #fff;
+  background: var(--red);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+}
+
+/* ===== LOGIN, FORMULAIRES, DIPLÔME "WRAPPED" & TILES ===== */
+.avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.avatars button {
+  font-size: 1.85rem;
+  border: 2.5px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 14px;
+  min-height: 58px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--shadow-card);
+  transition: transform 0.12s, background 0.15s;
+}
+.avatars button:hover { transform: translateY(-2px); border-color: var(--yellow); }
+.avatars button[aria-pressed=true] { border-color: #000; background: var(--yellow); transform: translateY(-2px) scale(1.06); box-shadow: 0 5px 0 var(--yellow-dark); }
+
+label.f, p.f { display: block; font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--yellow); margin: 18px 0 8px; }
+:root[data-theme="light"] label.f, :root[data-theme="light"] p.f { color: var(--blue); }
+
+input[type=text], textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 700;
+  padding: 14px 16px;
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  transition: border-color 0.15s;
+}
+input[type=text]:focus, textarea:focus { border-color: var(--yellow); outline: none; }
+
+.check { display: flex; gap: 12px; align-items: center; margin: 10px 0; min-height: 44px; font-weight: 700; cursor: pointer; }
+.check input { width: 22px; height: 22px; accent-color: var(--yellow); }
+.stars { display: flex; gap: 6px; }
+.stars button { font-size: 2.2rem; background: none; border: 0; cursor: pointer; color: var(--line); min-width: 48px; min-height: 48px; transition: transform 0.15s; }
+.stars button:hover { transform: scale(1.18); }
+.stars button.on { color: var(--yellow); text-shadow: 0 3px 0 var(--yellow-dark); }
+
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 20px 0 26px; }
+.podium div { flex: 1; max-width: 155px; text-align: center; font-weight: 800; font-size: 0.88rem; }
+.podium span {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10px;
+  border: 2.5px solid #000;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  font-size: 1.7rem;
+  font-weight: 900;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,0.25);
+}
+
+/* Carte finale façon Spotify Wrapped */
+.diploma {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #000;
+  border-radius: 22px;
+  padding: 26px 20px;
+  text-align: center;
+  margin: 16px 0 24px;
+  background: linear-gradient(135deg, var(--blue) 0%, #162947 60%, var(--red) 130%);
+  color: #fff;
+  box-shadow: 0 8px 0 var(--shadow-card);
+}
+.diploma::before {
+  content: "</>";
+  position: absolute;
+  right: -10px;
+  bottom: -18px;
+  font-weight: 900;
+  font-size: 5.5rem;
+  color: rgba(255, 209, 60, 0.14);
+  pointer-events: none;
+}
+.diploma .a {
+  font-size: 3.2rem;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 3px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 4px 4px 0 var(--red);
+}
+.diploma .g {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: #000;
+  border: 2px solid #000;
+  font-weight: 900;
+  font-size: 1.35rem;
+  text-transform: uppercase;
+}
+.diploma .small { color: rgba(255,255,255,0.82); }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile {
+  display: block;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 5px 0 var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+  min-height: 92px;
+  transition: transform 0.12s, border-color 0.15s;
+}
+.tile:hover { transform: translateY(-2px); border-color: var(--yellow); }
+.tile small { display: block; font-weight: 400; color: var(--muted); margin-top: 5px; }
+.tile.jit {
+  grid-column: 1 / -1;
+  background: var(--yellow);
+  color: #000;
+  border-color: #000;
+  box-shadow: 0 6px 0 var(--yellow-dark);
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.tile.jit small { color: #1B1B1B; font-weight: 600; }
+.spark{width:100%;max-width:150px;height:46px;display:block;margin-bottom:6px}
+
+/* Listes avec chevrons charte BECOMTECH (page 26) */
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.list li {
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  border-left: 7px solid var(--blue);
+  border-radius: 12px;
+  font-weight: 600;
+}
+.list li:nth-child(3n+2) { border-left-color: var(--yellow); }
+.list li:nth-child(3n) { border-left-color: var(--red); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--yellow);
+  color: #000;
+  border: 2.5px solid #000;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.45);
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  z-index: 45;
+  max-width: 90vw;
+}
+
+/* ===== ANIMATIONS MÉTIERS, JAUGES, SWIPE & FLIP 3D ===== */
+.confetti { position: fixed; z-index: 49; width: 10px; height: 14px; pointer-events: none; border-radius: 3px; top: 0; left: 0; }
+.billrow { position: relative; height: 58px; margin: 0 0 10px; }
+.bill { position: absolute; inset: 0 auto 0 0; border-radius: 10px; border: 2px solid #000; color: #fff; font-weight: 900; font-size: 1.3rem; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+.bill small { font-size: 0.8rem; font-weight: 700; opacity: 0.9; }
+.bill.m { width: 100%; background: var(--blue); }
+.bill.f { width: 78%; background: var(--red); border-radius: 10px 0 0 10px; }
+.piece { position: absolute; top: 0; bottom: 0; left: 78%; width: 22%; background: var(--red); border: 2px solid #000; border-left: 3px dashed #fff; border-radius: 0 10px 10px 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
+
+.cal { display: inline-block; border: 3px solid #000; box-shadow: 4px 4px 0 var(--red); border-radius: 14px; overflow: hidden; text-align: center; min-width: 170px; margin-bottom: 14px; background: var(--bg); }
+.cal b { display: block; background: var(--red); color: #fff; padding: 5px; font-size: 0.85rem; text-transform: uppercase; }
+.cal span { display: block; font-weight: 900; font-size: 3.2rem; line-height: 1.1; padding: 8px 16px; }
+
+.gauge { position: relative; height: 42px; border-radius: 999px; border: 2px solid #000; background: var(--blue); overflow: hidden; margin-bottom: 12px; }
+.gauge i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--red); transition: width 1.4s cubic-bezier(.3,0,.2,1); }
+.gauge span { position: absolute; top: 50%; transform: translateY(-50%); color: #fff; font-weight: 800; font-size: 0.85rem; }
+
+.people { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; max-width: 420px; margin-bottom: 12px; }
+.people svg { width: 100%; height: auto; display: block; }
+.people svg path, .people svg circle { fill: var(--line); transition: fill 0.3s; }
+.people svg.on path, .people svg.on circle { fill: var(--yellow); }
+:root[data-theme="light"] .people svg.on path, :root[data-theme="light"] .people svg.on circle { fill: var(--red); }
+
+.piggy { width: 100%; max-width: 280px; display: block; margin: 0 auto 6px; overflow: visible; }
+.pigcount { text-align: center; font-weight: 900; font-size: clamp(2rem, 9vw, 3rem); color: var(--yellow); margin-bottom: 10px; }
+
+.strip { display: grid; gap: 10px; margin-bottom: 18px; }
+.panel { border: 2.5px solid var(--border-strong); border-radius: 14px; padding: 12px; background: var(--bg); display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.panel.now { animation: slidein 0.45s ease-out; border-color: var(--yellow); }
+.panel.past { opacity: 0.58; }
+@keyframes slidein { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.panel svg { width: 92px; height: 76px; }
+.panel h3 { margin: 0 0 6px; font-size: 0.82rem; text-transform: uppercase; color: var(--yellow); }
+:root[data-theme="light"] .panel h3 { color: var(--blue); }
+.bubble { position: relative; background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; font-weight: 700; font-size: 0.92rem; }
+
+.rules { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; align-items: center; }
+.rules em { font-style: normal; font-size: 0.8rem; color: var(--muted); font-weight: 800; margin-right: 4px; }
+.rules span { padding: 6px 12px; border-radius: 999px; background-color: var(--surface-2); border: 1.5px solid var(--line); font-weight: 700; font-size: 0.84rem; background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; background-position: 0 55%; background-size: 0 3px; transition: background-size 0.7s, opacity 0.7s; }
+.rules span.x { background-size: 100% 3px; opacity: 0.55; }
+
+.phone { width: 196px; height: 256px; margin: 0 auto 18px; border: 6px solid #000; box-shadow: 0 8px 0 var(--shadow-card); border-radius: 28px; overflow: hidden; background: #000; position: relative; }
+.phone .feed { display: grid; gap: 6px; padding: 6px; }
+.phone .it { height: 108px; border-radius: 12px; color: #fff; font-weight: 800; font-size: 0.8rem; padding: 10px; display: flex; align-items: flex-end; line-height: 1.25; }
+
+.pan { display: block; width: 180px; height: 90px; margin: 0 auto 10px; overflow: visible; }
+.glow { animation: glow 1.1s 2; }
+@keyframes glow { 50% { box-shadow: 0 0 0 6px var(--yellow); } }
+.dim { filter: grayscale(1); opacity: 0.45; }
+
+.mstage { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.mstage div { background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 0.75rem; font-weight: 800; min-height: 96px; }
+.mstage svg { width: 56px; height: 56px; display: block; margin: 0 auto 4px; opacity: 0.25; transition: opacity 0.3s; }
+.mstage div.go { border-color: var(--yellow); }
+.mstage div.go svg { opacity: 1; }
+.mstage div span { visibility: hidden; }
+.mstage div.go span { visibility: visible; }
+.go .arc { opacity: 0; animation: arc 1.4s infinite; }
+.go .arc.a2 { animation-delay: 0.2s; } .go .arc.a3 { animation-delay: 0.4s; }
+@keyframes arc { 0%, 100% { opacity: 0.15; } 40%, 70% { opacity: 1; } }
+.go .rocket { animation: launch 1.6s ease-in forwards; }
+@keyframes launch { 0% { transform: translateY(0); } 20% { transform: translateY(2px); } 100% { transform: translateY(-22px); } }
+.go .flame { animation: flame 0.15s infinite alternate; }
+@keyframes flame { to { transform: scaleY(1.4); } }
+.code rect { transform-box: fill-box; transform-origin: left; transform: scaleX(0); }
+.go .code rect { animation: type 0.5s forwards; }
+.go .code rect:nth-child(2) { animation-delay: 0.3s; } .go .code rect:nth-child(3) { animation-delay: 0.6s; } .go .code rect:nth-child(4) { animation-delay: 0.9s; }
+@keyframes type { to { transform: scaleX(1); } }
+.vcall { transform-origin: 28px 28px; transform-box: view-box; }
+.go .vcall { animation: vcall .7s ease-in-out infinite alternate; }
+@keyframes vcall { from { transform: scale(.85); } to { transform: scale(1.1); } }
+
+/* Deck de cartes à swiper */
+.deck { position: relative; height: 240px; margin-bottom: 16px; }
+.card {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--blue), var(--blue-dark));
+  border: 3px solid #000;
+  color: #fff;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 900;
+  font-size: clamp(1.1rem, 4.4vw, 1.42rem);
+  line-height: 1.28;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  box-shadow: 0 8px 0 var(--shadow-card);
+}
+.card:nth-last-child(2) { transform: translateY(8px) scale(0.97); background: #26466F; }
+.card:nth-last-child(n+3) { transform: translateY(15px) scale(0.94); background: #1C3554; }
+.card .lbl { position: absolute; top: 14px; font-size: 0.95rem; font-weight: 900; padding: 4px 12px; border: 2px solid #000; border-radius: 8px; opacity: 0; }
+.card .lbl.v { right: 14px; background: var(--ok); }
+.card .lbl.f { left: 14px; background: var(--red); }
+.swipe-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.swipe-btns .btn { text-align: center; font-weight: 900; }
+
+.answers { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.answers li { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border-left: 5px solid var(--yellow); font-size: 0.92rem; animation: pop 0.3s; }
+.answers b { display: block; margin-bottom: 2px; }
+
+.drawbox { position: relative; background: var(--surface-2); border: 2px solid var(--line); border-radius: 16px; padding: 10px; }
+.drawbox svg { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; }
+.drawbox .lg { display: flex; gap: 16px; font-size: 0.8rem; font-weight: 800; padding: 6px 6px 0; }
+.drawbox .lg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+/* Cartes Flip 3D (Portraits & Mystère) */
+.flip { perspective: 1100px; margin-bottom: 18px; }
+.flip-in { display: grid; transition: transform 0.7s cubic-bezier(.22,1,.36,1); transform-style: preserve-3d; }
+.flip.on .flip-in { transform: rotateY(180deg); }
+.face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18px;
+  border: 2.5px solid var(--border-strong);
+  box-shadow: 0 6px 0 var(--shadow-card);
+  padding: 18px;
+  background: var(--surface-2);
+  min-height: 160px;
+}
+.face.front { display: flex; align-items: center; gap: 16px; }
+.face.front.qm { justify-content: center; background: var(--blue); border-color: #000; color: var(--yellow); font-weight: 900; font-size: 5rem; text-shadow: 4px 4px 0 var(--red); }
+.face.back { transform: rotateY(180deg); border-color: var(--yellow); border-left: 8px solid var(--yellow); }
+.face.back p { margin: 0 0 8px; }
+/* la classe .back du bouton Retour ne doit pas styler le dos des cartes */
+.face.back, .face.back:hover { display: block; text-transform: none; letter-spacing: normal; font-size: 1rem; font-weight: 500; color: var(--ink); min-height: 160px; margin: 0; padding: 18px; cursor: default; transform: rotateY(180deg); }
+.face.back .big { font-weight: 900; font-size: clamp(2.2rem, 10vw, 3.4rem); line-height: 1; color: var(--yellow); margin-bottom: 8px; }
+
+.ill { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto 14px; filter: drop-shadow(0 6px 0 rgba(0,0,0,0.28)); }
+.ill.hero { max-width: 340px; }
+.ill.endbug { max-width: 200px; }
+
+.face.front.ph { padding: 0; display: block; position: relative; overflow: hidden; border-color: #000; }
+.face.front.ph img, .face.front.ph svg.tp { width: 100%; height: 340px; object-fit: cover; object-position: 50% 20%; display: block; }
+.face.front.ph .nm {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  background: var(--yellow);
+  color: #000;
+  border: 2.5px solid #000;
+  box-shadow: 4px 4px 0 var(--blue);
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 900;
+  font-size: 1.1rem;
+}
+.face.front.ph .nm small { display: block; font-weight: 600; font-size: 0.72rem; opacity: 0.85; }
+
+.chip .ti { width: 26px; height: 26px; vertical-align: middle; margin-right: 6px; }
+.vthumb { display: block; position: relative; border-radius: 18px; border: 2.5px solid #000; box-shadow: 0 6px 0 var(--shadow-card); overflow: hidden; text-decoration: none; color: #fff; margin-bottom: 14px; }
+.vthumb svg { display: block; width: 100%; height: auto; }
+.vthumb .cap { position: absolute; left: 14px; right: 14px; bottom: 12px; font-weight: 800; text-shadow: 0 2px 6px #000; }
+.vthumb:hover .play, .vthumb:focus-visible .play { transform: scale(1.08); }
+.play { transition: transform 0.2s; transform-origin: center; transform-box: fill-box; }
+.vframe { position: relative; aspect-ratio: 16/9; border-radius: 18px; border: 2.5px solid #000; overflow: hidden; margin-bottom: 14px; background: #000; }
+.vframe iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* ===== AJOUTS v3 (commentaires de relecture) ===== */
+[hidden] { display: none !important; }
+.cc { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); border: 2px dashed var(--blue-light); font-size: .9rem; }
+.cc b { white-space: normal; }
+.linkbtn { display: block; margin: 18px auto 0; background: none; border: 0; padding: 8px; color: var(--muted); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.linkbtn:hover { color: var(--ink); }
+.legal { position: fixed; inset: 0; z-index: 50; background: rgba(5,10,20,.72); display: flex; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
+.legal .box { position: relative; width: min(100%, 640px); margin: auto 0; background: var(--bg); color: var(--ink); border: 2.5px solid #000; border-radius: 20px; box-shadow: 0 8px 0 var(--shadow-card); padding: 22px 20px 20px; }
+.legal h2 { margin: 0 40px 12px 0; font-size: 1.4rem; font-weight: 900; }
+.legal h3 { margin: 18px 0 6px; font-size: 1rem; font-weight: 900; color: var(--yellow); }
+:root[data-theme="light"] .legal h3 { color: var(--blue); }
+.legal p, .legal li { margin: 0 0 6px; font-size: .92rem; line-height: 1.5; }
+.legal ul { margin: 0; padding-left: 18px; }
+.legal a { color: var(--blue-ink); font-weight: 700; }
+.legal .x { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 1.3rem; cursor: pointer; }
+.chips.toys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chip.toy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 16px; padding: 10px 6px; font-size: .84rem; line-height: 1.2; text-align: center; }
+.chip.toy .ti { width: 58px; height: 58px; margin: 0; }
+.bucket .box.toys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.bucket .in.mini { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 3px 9px 3px 4px; font-size: .72rem; border-radius: 999px; }
+.bucket .in.mini .ti { width: 26px; height: 26px; margin: 0; }
+.map { list-style: none; margin: 0 0 6px; padding: 0; position: relative; display: grid; gap: 10px; }
+.map::before { content: ""; position: absolute; left: 47px; top: 30px; bottom: 30px; border-left: 4px dashed var(--blue-light); opacity: .5; }
+.map li { position: relative; display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 10px 12px 10px 0; border-radius: 16px; animation: pop .4s cubic-bezier(.34,1.56,.64,1) backwards; }
+.map .pic { position: relative; width: 96px; height: 70px; display: flex; align-items: center; justify-content: center; }
+.map .pic .ill { width: 92px; max-width: none; margin: 0; filter: none; background: var(--surface-2); border: 2.5px solid #000; border-radius: 14px; padding: 4px; }
+.map .n { position: absolute; left: -2px; top: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--yellow); color: #000; border: 2px solid #000; font-weight: 900; font-size: .85rem; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.map .tx b { display: block; font-weight: 900; font-size: 1.02rem; line-height: 1.2; }
+.map .tx span { display: block; font-size: .84rem; color: var(--muted); font-weight: 600; }
+.map .tx em { display: inline-block; margin-top: 4px; font-style: normal; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--blue); color: #fff; }
+.map li.bonus .n { background: var(--red); color: #fff; }
+.map li.bonus .tx em { background: var(--red); }
+.dnd { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; counter-reset: d; }
+.dd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border: 2px solid var(--blue-light); border-radius: 14px; font-weight: 800; touch-action: none; user-select: none; cursor: grab; box-shadow: 0 4px 0 var(--shadow-card); transition: box-shadow .15s, border-color .15s; }
+.dd::before { counter-increment: d; content: counter(d); width: 28px; height: 28px; border-radius: 50%; background: var(--yellow); color: #000; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex: none; }
+.dd .grip { color: var(--muted); font-size: 1.2rem; }
+.dd .t { flex: 1; }
+.dd .mv { display: flex; gap: 4px; }
+.dd .mv button { width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; font-size: .8rem; }
+.dd .mv button:disabled { opacity: .25; cursor: default; }
+.dd.drag { position: relative; z-index: 3; border-color: var(--yellow); box-shadow: 0 12px 24px rgba(0,0,0,.45); cursor: grabbing; }
+.dnd.locked .dd { cursor: default; touch-action: auto; }
+.bubble.ph { color: var(--muted); font-style: italic; font-weight: 600; }
+.bubble.pop { animation: pop .35s cubic-bezier(.34,1.56,.64,1); border-color: var(--yellow); }
+.classes { display: grid; gap: 10px; margin-bottom: 18px; }
+@media (min-width: 560px) { .classes { grid-template-columns: 1fr 1fr; } }
+.classes .panel { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+.classes .panel svg { width: 120px; height: 88px; }
+.figure-ref { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 12px; font-weight: 800; font-size: .86rem; color: var(--muted); }
+.figure-ref svg { width: 64px; height: 64px; }
+.care { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--bg); border: 2px solid var(--blue-light); }
+.care p { margin: 0; }
+.tart { display: block; width: 180px; height: 100px; margin: 0 auto 10px; overflow: visible; }
+.cardfb { margin: 0 0 16px; }
+.cardfb .verdict { font-weight: 900; font-size: 1.3rem; color: var(--ok); margin-bottom: 6px; }
+.cardfb .stmt { font-weight: 800; margin: 0 0 8px; }
+.fw { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: radial-gradient(circle at 50% 60%, #1E3A61 0%, #070D17 75%); display: flex; align-items: center; justify-content: center; }
+.fw .ttl { font-weight: 900; font-size: clamp(2.2rem, 11vw, 5.5rem); color: var(--yellow); text-shadow: 5px 5px 0 var(--red), 0 0 40px rgba(255,209,60,.6); letter-spacing: -.02em; text-align: center; line-height: 1; }
+.fw .ttl small { display: block; font-size: .28em; color: #fff; text-shadow: none; letter-spacing: .02em; margin-top: 14px; font-weight: 700; }
+.fw i { position: absolute; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; }
+.hero0 { text-align: center; margin: 4px 0 16px; }
+.hero0 b { display: block; font-weight: 900; font-size: clamp(3.6rem, 18vw, 6rem); line-height: 1; color: var(--yellow); text-shadow: 5px 5px 0 var(--red); }
+:root[data-theme="light"] .hero0 b { color: var(--red); text-shadow: 5px 5px 0 var(--yellow); }
+.hero0.long b { font-size: clamp(2.4rem, 11vw, 4rem); }
+.hero0 span { display: inline-block; margin-top: 10px; font-weight: 800; font-size: 1.05rem; }
+.flyer { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 6px 0 4px; }
+@media (min-width: 560px) { .flyer { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
+@media (max-width: 559px) { .flyer .fcard { flex-direction: row; } .flyer .fcard .vis { width: 96px; flex: none; padding: 10px; } .flyer .fcard .vis svg { width: 62px; height: 62px; } .flyer .fcard .tx { align-self: center; } }
+.fcard { border: 2.5px solid #000; border-radius: 18px; overflow: hidden; background: var(--surface-2); box-shadow: 0 6px 0 var(--shadow-card); display: flex; flex-direction: column; animation: pop .4s cubic-bezier(.34,1.56,.64,1) backwards; }
+.fcard:nth-child(2) { animation-delay: .12s; } .fcard:nth-child(3) { animation-delay: .24s; }
+.fcard .vis { display: flex; align-items: center; justify-content: center; padding: 16px 10px; background: var(--blue); }
+.fcard:nth-child(3n+2) .vis { background: var(--yellow); }
+.fcard:nth-child(3n) .vis { background: var(--red); }
+.fcard .vis svg { width: 76px; height: 76px; }
+.fcard .tx { padding: 12px 14px 14px; font-weight: 600; font-size: .94rem; line-height: 1.35; }
+.fcard .tx b { display: block; font-weight: 900; font-size: 1.05rem; margin-bottom: 3px; }
+.fnote { margin: 14px 0 0; font-weight: 800; text-align: center; }
+.insta { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--border-strong); background: var(--surface-2); color: var(--ink); text-decoration: none; font-weight: 800; }
+.insta:hover { border-color: var(--yellow); }
+.insta i { width: 48px; height: 48px; flex: none; border-radius: 14px; background: linear-gradient(135deg, #FFD13C, #D23347 55%, #335B90); border: 2px solid #000; display: flex; align-items: center; justify-content: center; }
+.insta small { display: block; font-weight: 500; color: var(--muted); }
+.cta { display: block; position: relative; overflow: hidden; margin-top: 20px; padding: 20px 18px; border-radius: 18px; border: 3px solid #000; background: var(--yellow); color: #000; text-align: center; text-decoration: none; font-weight: 900; font-size: clamp(1.2rem, 5vw, 1.55rem); text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 7px 0 var(--yellow-dark), 0 0 0 0 rgba(255,209,60,.6); animation: ctaPulse 1.8s ease-in-out infinite; }
+.cta small { display: block; font-size: .78rem; font-weight: 700; text-transform: none; letter-spacing: 0; margin-top: 4px; }
+.cta::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); animation: ctaShine 2.6s ease-in-out infinite; }
+.cta:hover { transform: translateY(-2px); }
+@keyframes ctaPulse { 0%,100% { transform: scale(1); box-shadow: 0 7px 0 var(--yellow-dark), 0 0 0 0 rgba(255,209,60,.55); } 50% { transform: scale(1.03); box-shadow: 0 7px 0 var(--yellow-dark), 0 0 0 14px rgba(255,209,60,0); } }
+@keyframes ctaShine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.src a, .more a { color: var(--blue-ink); font-weight: 700; }
+@media (max-width: 520px) { .lvlname { display: none; } .bar-in { justify-content: space-between; } }
+@media (min-width: 600px) { .stack.cols { grid-template-columns: 1fr 1fr; } }
+/* ===== AFFICHAGE COMPACT : tenir sur un écran d'ordinateur à 100 % ===== */
+main:focus { outline: none; } /* focus posé par le script à chaque écran, pas par l'élève */
+.back:disabled { display: none; }
+@media (min-width: 521px) and (max-height: 960px) {
+  body { font-size: 15.5px; }
+  .bar-in { padding: 6px 16px; }
+  .icon { width: 36px; height: 36px; }
+  main { padding: 10px 16px 16px; }
+  .back { min-height: 30px; padding: 2px 4px; margin-bottom: 4px; }
+  #scr { padding: 18px 26px 22px; }
+  .ill { max-width: 240px; margin-bottom: 8px; }
+  .ill.hero { max-width: 230px; }
+  .ill.endbug { max-width: 150px; }
+  .q { font-size: clamp(1.3rem, 3.2vw, 1.7rem); margin-bottom: 12px; }
+  .lead { margin-bottom: 12px; }
+  label.f, p.f { margin: 12px 0 6px; font-size: 0.82rem; }
+  input[type=text], textarea { padding: 10px 14px; }
+  .avatars button { min-height: 48px; font-size: 1.6rem; }
+  .btn { min-height: 48px; padding: 11px 16px; }
+  .mt { margin-top: 14px; }
+  .chev { font-size: clamp(2rem, 7vw, 3rem); margin-bottom: 12px; }
+  .badge { margin: 12px 0; padding: 10px 14px; }
+  .reveal { margin-top: 16px; padding: 16px; }
+  .hatch { margin: 16px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .bug.fixed { background-size: 100% 0.24em; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="logo" href="https://www.becomtech.fr" target="_blank" rel="noopener" aria-label="Site de BECOMTECH (nouvel onglet)" title="Site de BECOMTECH">
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <path d="M22 4C11.5 4 3 11.8 3 21.5c0 5.3 2.6 10 6.8 13.2-.4 2.5-1.7 4.6-3.4 5.8 3.6.3 7.1-1 9.6-2.9 1.9.5 3.9.8 6 .8 10.5 0 19-7.8 19-17S32.5 4 22 4z" fill="#FFD13C"/>
+        <text x="22" y="26" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="900" font-size="13.5" fill="#000">&lt;/&gt;</text>
+      </svg>
+      <div><strong>BECOM</strong><span>TECH</span></div>
+    </a>
+    <div class="lvlname" id="lvlname">Débugge les clichés</div>
+    <div class="combo" id="combo" hidden aria-live="polite">🔥 x2</div>
+    <div class="score" id="score" aria-live="polite">0 XP</div>
+    <button class="icon" id="theme" aria-label="Basculer le thème clair ou sombre" title="Mode clair / sombre">☀️</button>
+    <button class="icon" id="speak" aria-label="Lire l’écran à voix haute" title="Lire à voix haute">🔊</button>
+    <button class="icon" id="snd" aria-label="Couper les sons" title="Sons">🔔</button>
+  </div>
+  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+</header>
+<main id="app" tabindex="-1"></main>
+
+<script>
+const VERSION = "eleves";
+/* Collecte anonyme (Google Sheets) : collez entre les guillemets l’URL de l’application Web
+   Google Apps Script (elle se termine par /exec). Laissée vide : le jeu affiche des données de démonstration. */
+const SHEET_URL = "";
+const STATS_MIN = 3; // nombre de réponses à partir duquel les vraies moyennes remplacent la démonstration
+/* Vidéos : false = lien cliquable (fonctionne partout) ; true = lecteur intégré en iframe (à activer sur votre propre hébergement) */
+/* Lecteur YouTube intégré dès que la page est ouverte directement (votre hébergement).
+   Dans l’aperçu claude.ai, les vidéos externes sont bloquées : on affiche alors un lien qui ouvre YouTube au bon moment. */
+let EMBED_VIDEOS; try { EMBED_VIDEOS = window.self === window.top; } catch(e) { EMBED_VIDEOS = false; }
+
+const IMG={
+  post: "images/post-mascudu53.jpg",
+  pjd: "images/pierre-jean-deguingand.jpg",
+  jade: "images/jade-raymond.jpg",
+  elena: "images/elena-faliez.jpg",
+  lexie: "images/lexie-janson.jpg",
+  sihame: "images/sihame-aarab.jpg",
+  amelie: "images/amelie-cordier.jpg",
+  hedy: "images/hedy-lamarr.jpg",
+  hamilton: "images/margaret-hamilton.jpg",
+  ada: "images/ada-lovelace.jpg",
+  croak: "images/marian-croak.jpg",
+  kebe: "images/fatoumata-kebe.jpg",
+  gebru: "images/timnit-gebru.jpg",
+  nenta: "images/stephanie-nenta.jpg"
+};
+
+/* ============ ILLUSTRATIONS (charte BECOMTECH) ============ */
+const C={b:"#335B90",y:"#FFD13C",r:"#D23347",k:"#1B1B1B",s:"#F1C7A4",s2:"#B97D5B",h:"#3A2A20"};
+const HATCH=id=>`<pattern id="${id}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><rect width="3" height="9" fill="${C.b}"/></pattern>`;
+const ILL={
+ hero:`<svg class="ill hero" viewBox="0 0 340 200" aria-hidden="true"><defs>${HATCH("hh")}</defs>
+  <rect x="0" y="168" width="340" height="32" fill="url(#hh)" opacity=".35"/>
+  <rect x="30" y="22" width="220" height="150" rx="14" fill="${C.b}"/>
+  <rect x="30" y="22" width="220" height="28" rx="14" fill="#2A4C78"/><rect x="30" y="38" width="220" height="12" fill="#2A4C78"/>
+  <circle cx="50" cy="36" r="5" fill="${C.r}"/><circle cx="66" cy="36" r="5" fill="${C.y}"/><circle cx="82" cy="36" r="5" fill="#fff"/>
+  <rect x="50" y="66" width="90" height="9" rx="4.5" fill="${C.y}"/><rect x="64" y="86" width="120" height="9" rx="4.5" fill="#fff" opacity=".8"/>
+  <rect x="64" y="106" width="70" height="9" rx="4.5" fill="${C.r}"/><rect x="50" y="126" width="110" height="9" rx="4.5" fill="#fff" opacity=".8"/><rect x="50" y="146" width="60" height="9" rx="4.5" fill="${C.y}"/>
+  <g transform="translate(196 118)"><ellipse cx="0" cy="0" rx="16" ry="20" fill="${C.r}"/><line x1="0" y1="-20" x2="0" y2="20" stroke="${C.k}" stroke-width="2.5"/><circle cx="-7" cy="-4" r="3.5" fill="${C.k}"/><circle cx="7" cy="6" r="3.5" fill="${C.k}"/><circle cx="0" cy="-24" r="8" fill="${C.k}"/>
+   <path d="M-16 -6 l-10 -6 M-16 6 l-11 2 M-14 14 l-8 10 M16 -6 l10 -6 M16 6 l11 2 M14 14 l8 10 M-4 -30 l-6 -8 M4 -30 l6 -8" stroke="${C.k}" stroke-width="2.5" stroke-linecap="round"/></g>
+  <circle cx="200" cy="112" r="44" fill="#fff" fill-opacity=".25" stroke="${C.k}" stroke-width="10"/>
+  <line x1="232" y1="144" x2="282" y2="190" stroke="${C.k}" stroke-width="16" stroke-linecap="round"/>
+  <text x="292" y="64" font-family="Montserrat,Arial" font-weight="900" font-size="34" fill="${C.r}" text-anchor="middle">&lt;/&gt;</text></svg>`,
+ l1:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h1")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h1)" opacity=".35"/>
+  <rect x="116" y="34" width="8" height="98" fill="${C.k}"/><rect x="84" y="128" width="72" height="10" rx="5" fill="${C.k}"/>
+  <line x1="41" y1="45" x2="41" y2="86" stroke="${C.k}" stroke-width="2"/><line x1="199" y1="23" x2="199" y2="64" stroke="${C.k}" stroke-width="2"/>
+  <g transform="rotate(-8 120 34)"><rect x="36" y="30" width="168" height="8" rx="4" fill="${C.b}"/></g>
+  <circle cx="120" cy="28" r="13" fill="${C.y}"/><text x="120" y="33" font-family="Montserrat,Arial" font-weight="900" font-size="12" text-anchor="middle" fill="${C.k}">&lt;/&gt;</text>
+  <path d="M13 86 h56 a28 14 0 0 1 -56 0z" fill="${C.b}"/><path d="M171 64 h56 a28 14 0 0 1 -56 0z" fill="${C.r}"/>
+  <g fill="${C.y}" stroke="#C99A00" stroke-width="1.5"><ellipse cx="34" cy="80" rx="11" ry="4"/><ellipse cx="34" cy="74" rx="11" ry="4"/><ellipse cx="34" cy="68" rx="11" ry="4"/><ellipse cx="34" cy="62" rx="11" ry="4"/><ellipse cx="50" cy="80" rx="11" ry="4"/><ellipse cx="50" cy="74" rx="11" ry="4"/><ellipse cx="50" cy="68" rx="11" ry="4"/>
+  <ellipse cx="199" cy="58" rx="11" ry="4"/><ellipse cx="199" cy="52" rx="11" ry="4"/></g></svg>`,
+ l2:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h2")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h2)" opacity=".35"/>
+  <rect x="114" y="18" width="12" height="122" rx="4" fill="${C.k}"/>
+  <path d="M126 30 h84 l16 14 l-16 14 h-84z" fill="${C.b}"/><text x="166" y="49" font-family="Montserrat,Arial" font-weight="800" font-size="12" fill="#fff" text-anchor="middle">Sciences</text>
+  <path d="M114 66 h-80 l-16 14 l16 14 h80z" fill="#F4B6C2"/><text x="70" y="85" font-family="Montserrat,Arial" font-weight="800" font-size="12" fill="${C.k}" text-anchor="middle">Soin</text>
+  <path d="M126 100 h70 l14 12 l-14 12 h-70z" fill="${C.y}"/><text x="164" y="116" font-family="Montserrat,Arial" font-weight="900" font-size="12" fill="${C.k}" text-anchor="middle">Ta voie ?</text>
+  <circle cx="120" cy="16" r="7" fill="${C.r}"/></svg>`,
+ l3:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h3")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h3)" opacity=".35"/>
+  <rect x="78" y="10" width="84" height="140" rx="14" fill="${C.k}"/><rect x="85" y="22" width="70" height="112" rx="6" fill="${C.b}"/>
+  <text x="120" y="56" font-family="Montserrat,Arial" font-weight="900" font-size="12" fill="${C.y}" text-anchor="middle">VRAI</text>
+  <text x="120" y="72" font-family="Montserrat,Arial" font-weight="900" font-size="12" fill="${C.y}" text-anchor="middle">HOMME</text>
+  
+  <g transform="rotate(-14 120 78)"><rect x="86" y="68" width="68" height="20" rx="3" fill="none" stroke="${C.r}" stroke-width="4"/><text x="120" y="83" font-family="Montserrat,Arial" font-weight="900" font-size="12" fill="${C.r}" text-anchor="middle">CLICHÉ</text></g>
+  <path d="M184 40 c-6 -8 -18 -2 -12 8 l12 10 l12 -10 c6 -10 -6 -16 -12 -8z" fill="${C.r}"/>
+  <path d="M42 70 c-5 -7 -15 -2 -10 7 l10 8 l10 -8 c5 -9 -5 -14 -10 -7z" fill="${C.y}"/>
+  <path d="M196 98 c-4 -6 -12 -1 -8 5 l8 7 l8 -7 c4 -6 -4 -11 -8 -5z" fill="${C.y}"/></svg>`,
+ l4:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h4")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h4)" opacity=".35"/>
+  <line x1="120" y1="16" x2="120" y2="34" stroke="${C.k}" stroke-width="4"/><circle cx="120" cy="14" r="7" fill="${C.r}"/>
+  <rect x="68" y="34" width="104" height="76" rx="18" fill="${C.b}"/>
+  <rect x="58" y="62" width="10" height="22" rx="4" fill="${C.k}"/><rect x="172" y="62" width="10" height="22" rx="4" fill="${C.k}"/>
+  <circle cx="98" cy="66" r="12" fill="${C.y}"/><circle cx="142" cy="66" r="12" fill="${C.y}"/><circle cx="98" cy="66" r="5" fill="${C.k}"/><circle cx="142" cy="66" r="5" fill="${C.k}"/>
+  <rect x="96" y="88" width="48" height="10" rx="3" fill="#fff"/><path d="M108 88 v10 M120 88 v10 M132 88 v10" stroke="${C.b}" stroke-width="2"/>
+  <rect x="84" y="112" width="72" height="26" rx="8" fill="#2A4C78"/><text x="120" y="131" font-family="Montserrat,Arial" font-weight="900" font-size="14" fill="${C.y}" text-anchor="middle">&lt;/&gt;</text>
+  <g transform="translate(160 38) rotate(25)"><ellipse cx="0" cy="0" rx="11" ry="14" fill="${C.r}"/><line x1="0" y1="-14" x2="0" y2="14" stroke="${C.k}" stroke-width="2"/><circle cx="-5" cy="-3" r="2.5" fill="${C.k}"/><circle cx="5" cy="5" r="2.5" fill="${C.k}"/><circle cx="0" cy="-17" r="5" fill="${C.k}"/>
+   <path d="M-11 -4 l-7 -4 M-11 5 l-8 1 M11 -4 l7 -4 M11 5 l8 1" stroke="${C.k}" stroke-width="2" stroke-linecap="round"/></g></svg>`,
+ l5:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h5")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h5)" opacity=".35"/>
+  <g fill="none" stroke="${C.k}" stroke-width="6"><circle cx="58" cy="52" r="20"/><circle cx="110" cy="52" r="20"/><path d="M78 50 q6 -6 12 0 M38 46 l-14 -6 M130 46 l14 -6"/></g>
+  <rect x="34" y="92" width="92" height="40" rx="20" fill="${C.r}"/><path d="M58 104 v16 M50 112 h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="106" r="5" fill="${C.y}"/><circle cx="110" cy="116" r="5" fill="#fff"/>
+  <g transform="translate(184 76) rotate(30)"><path d="M0 -50 c16 16 18 40 14 60 h-28 c-4 -20 -2 -44 14 -60z" fill="${C.b}"/><circle cx="0" cy="-18" r="7" fill="#fff"/><path d="M-14 10 l-12 16 h12z M14 10 l12 16 h-12z" fill="${C.r}"/><path d="M-9 12 h18 l-9 24z" fill="${C.y}"/></g>
+  <text x="196" y="30" font-family="Montserrat,Arial" font-weight="900" font-size="26" fill="${C.y}">?</text></svg>`,
+ l6:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h6")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h6)" opacity=".35"/>
+  ${[["-14",C.r,62],["0",C.b,120],["14",C.y,178]].map(([a,c,x])=>`<g transform="rotate(${a} ${x} 80)"><rect x="${x-34}" y="30" width="68" height="96" rx="10" fill="#fff" stroke="${C.k}" stroke-width="3"/><rect x="${x-34}" y="30" width="68" height="20" rx="10" fill="${c}"/><rect x="${x-34}" y="42" width="68" height="8" fill="${c}"/><circle cx="${x}" cy="72" r="13" fill="${c}"/><path d="M${x-20} 104 a20 18 0 0 1 40 0z" fill="${c}"/><rect x="${x-22}" y="110" width="44" height="6" rx="3" fill="${C.k}" opacity=".3"/></g>`).join("")}
+  <text x="120" y="24" font-family="Montserrat,Arial" font-weight="900" font-size="22" fill="${C.k}" text-anchor="middle">?</text></svg>`,
+ jit:`<svg class="ill" viewBox="0 0 240 160" aria-hidden="true"><defs>${HATCH("h7")}</defs>
+  <rect x="0" y="136" width="240" height="24" fill="url(#h7)" opacity=".35"/>
+  <rect x="50" y="70" width="140" height="62" rx="6" fill="${C.b}"/><rect x="56" y="76" width="128" height="50" rx="3" fill="#2A4C78"/><path d="M36 132 h168 l-10 8 h-148z" fill="#8FB0DD"/>
+  <text x="120" y="108" font-family="Montserrat,Arial" font-weight="900" font-size="16" fill="${C.y}" text-anchor="middle">&lt;/&gt;</text>
+  <path d="M120 74 C 110 60 128 52 118 38" stroke="url(#h7)" stroke-width="14" fill="none" opacity=".7"/>
+  <g transform="translate(140 30) rotate(25)"><path d="M0 -26 c10 10 12 26 9 38 h-18 c-3 -12 -1 -28 9 -38z" fill="${C.r}"/><circle cx="0" cy="-6" r="5" fill="#fff"/><path d="M-9 8 l-8 10 h8z M9 8 l8 10 h-8z" fill="${C.b}"/><path d="M-6 12 h12 l-6 16z" fill="${C.y}"/></g>
+  <g fill="${C.y}"><circle cx="40" cy="26" r="3"/><circle cx="200" cy="50" r="3"/><circle cx="74" cy="44" r="2"/><circle cx="214" cy="20" r="2"/></g></svg>`,
+ endbug:`<svg class="ill endbug" viewBox="0 0 200 130" aria-hidden="true">
+  <circle cx="100" cy="66" r="58" fill="${C.y}"/>
+  <g transform="translate(100 70) rotate(180)"><ellipse cx="0" cy="0" rx="22" ry="28" fill="${C.r}"/><line x1="0" y1="-28" x2="0" y2="28" stroke="${C.k}" stroke-width="3"/><circle cx="-9" cy="-6" r="4.5" fill="${C.k}"/><circle cx="9" cy="8" r="4.5" fill="${C.k}"/><circle cx="0" cy="-33" r="10" fill="${C.k}"/>
+   <path d="M-22 -8 l-14 -8 M-22 8 l-16 2 M-20 20 l-10 14 M22 -8 l14 -8 M22 8 l16 2 M20 20 l10 14" stroke="${C.k}" stroke-width="3" stroke-linecap="round"/></g>
+  <g transform="translate(100 36)" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M-5 -5 l10 10 M5 -5 l-10 10"/></g>
+  <circle cx="158" cy="26" r="20" fill="#1E7F4F"/><path d="M148 26 l7 7 l13 -14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="36" y="28" font-family="Montserrat,Arial" font-weight="900" font-size="20" fill="${C.b}">&lt;/&gt;</text></svg>`
+};
+const TOY={
+ etabli:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="22" rx="3" fill="#C98B4F" stroke="#1B1B1B" stroke-width="2.5"/><path d="M16 10 v12 M13 10 h6" stroke="#1B1B1B" stroke-width="3" stroke-linecap="round"/><rect x="24" y="9" width="5" height="15" rx="2" fill="${C.r}"/><rect x="22" y="8" width="9" height="5" rx="1.5" fill="#555"/><path d="M40 10 a4 4 0 1 0 6 5 l4 7" stroke="#8A94A6" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="4" y="32" width="56" height="9" rx="2" fill="#9A6A3A" stroke="#1B1B1B" stroke-width="2.5"/><path d="M10 41 v19 M54 41 v19 M10 52 h44" stroke="#1B1B1B" stroke-width="4" stroke-linecap="round"/></svg>`,
+ chimie:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 8 h12 M17 8 v16 l-11 26 a4 4 0 0 0 4 6 h20 a4 4 0 0 0 4 -6 l-11 -26 v-16" fill="#fff" stroke="#1B1B1B" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 42 h20 l4 8 a3 3 0 0 1 -3 4 h-22 a3 3 0 0 1 -3 -4z" fill="#5BD08F"/><rect x="40" y="20" width="14" height="36" rx="5" fill="#fff" stroke="#1B1B1B" stroke-width="2.5"/><rect x="42.5" y="36" width="9" height="17" rx="3" fill="${C.b}"/><circle cx="20" cy="36" r="2.5" fill="#5BD08F"/><circle cx="24" cy="29" r="2" fill="#5BD08F"/><circle cx="47" cy="14" r="2.5" fill="${C.b}"/><circle cx="51" cy="8" r="2" fill="${C.b}"/></svg>`,
+ voiture:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 48 c0 -24 12 -36 24 -36 s24 12 24 36" fill="none" stroke="#555" stroke-width="10" stroke-linecap="round"/><path d="M8 48 c0 -24 12 -36 24 -36 s24 12 24 36" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/><g transform="translate(14 40)"><path d="M0 10 l4 -8 h18 l8 8 v6 h-30z" fill="${C.r}" stroke="#1B1B1B" stroke-width="2"/><rect x="8" y="4" width="10" height="5" fill="#BFD7F2"/><circle cx="7" cy="16" r="4" fill="#1B1B1B"/><circle cx="24" cy="16" r="4" fill="#1B1B1B"/></g></svg>`,
+ poupee:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 60 c0 -18 6 -26 16 -26 s16 8 16 26z" fill="#F4B6C2" stroke="#1B1B1B" stroke-width="2.5"/><circle cx="32" cy="22" r="14" fill="${C.s}" stroke="#1B1B1B" stroke-width="2.5"/><path d="M18 20 a14 14 0 0 1 28 0 c-6 -4 -22 -4 -28 0z" fill="#F4B6C2" stroke="#1B1B1B" stroke-width="2.5"/><circle cx="27" cy="24" r="1.8" fill="#1B1B1B"/><circle cx="37" cy="24" r="1.8" fill="#1B1B1B"/><circle cx="32" cy="30" r="2.5" fill="${C.r}"/><rect x="44" y="40" width="7" height="14" rx="3" fill="#fff" stroke="#1B1B1B" stroke-width="2"/><rect x="45.5" y="36" width="4" height="5" rx="1.5" fill="#E58FA1"/></svg>`,
+ perles:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 14 c0 34 40 34 40 0" fill="none" stroke="#1B1B1B" stroke-width="2"/>${[[12,16,C.r],[14,27,C.y],[20,36,"#F4B6C2"],[28,42,C.b],[36,42,"#5BD08F"],[44,36,C.r],[50,27,C.y],[52,16,"#F4B6C2"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="#1B1B1B" stroke-width="1.8"/>`).join("")}<rect x="20" y="50" width="24" height="10" rx="3" fill="#fff" stroke="#1B1B1B" stroke-width="2"/><circle cx="26" cy="55" r="2" fill="${C.b}"/><circle cx="32" cy="55" r="2" fill="${C.r}"/><circle cx="38" cy="55" r="2" fill="${C.y}"/></svg>`,
+ tete:`<svg class="ti" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 58 c-2 -30 4 -50 22 -50 s24 20 22 50z" fill="#E7C04A" stroke="#1B1B1B" stroke-width="2.5"/><ellipse cx="32" cy="30" rx="13" ry="15" fill="${C.s}" stroke="#1B1B1B" stroke-width="2.5"/><path d="M19 26 c4 -12 22 -12 26 0 c-8 -6 -18 -6 -26 0z" fill="#E7C04A"/><circle cx="27" cy="30" r="1.8" fill="#1B1B1B"/><circle cx="37" cy="30" r="1.8" fill="#1B1B1B"/><path d="M28 37 q4 3 8 0" stroke="${C.r}" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="22" y="46" width="20" height="12" rx="2" fill="#F4B6C2" stroke="#1B1B1B" stroke-width="2"/><g transform="rotate(-30 54 14)"><rect x="46" y="10" width="18" height="6" rx="2" fill="${C.b}"/><path d="M48 16 v5 M51 16 v5 M54 16 v5 M57 16 v5 M60 16 v5" stroke="${C.b}" stroke-width="1.8"/></g></svg>`
+};
+/* Thomas, portrait illustré (fictif) */
+const THOMAS_SVG=`<svg class="tp" viewBox="0 0 400 340" role="img" aria-label="Illustration de Thomas, sage-femme" preserveAspectRatio="xMidYMid slice">
+  <rect width="400" height="340" fill="${C.b}"/>
+  <text x="40" y="70" font-family="Montserrat,Arial" font-weight="900" font-size="46" fill="${C.y}" opacity=".9">&lt;/&gt;</text>
+  <path d="M90 340 c0 -90 50 -130 110 -130 s110 40 110 130z" fill="#8FB0DD"/>
+  <path d="M172 212 l28 40 l28 -40z" fill="#BFD7F2"/>
+  <rect x="180" y="170" width="40" height="44" fill="${C.s2}"/>
+  <ellipse cx="200" cy="138" rx="52" ry="58" fill="${C.s2}"/>
+  <path d="M148 128 c0 -50 104 -60 104 -6 c-10 -18 -40 -24 -60 -20 c-18 4 -34 12 -44 26z" fill="${C.h}"/>
+  <circle cx="182" cy="142" r="5" fill="${C.k}"/><circle cx="218" cy="142" r="5" fill="${C.k}"/>
+  <path d="M184 170 q16 12 32 0" fill="none" stroke="${C.k}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M150 250 c0 40 30 50 40 30" fill="none" stroke="${C.k}" stroke-width="5"/><circle cx="190" cy="282" r="9" fill="#C0C0C0" stroke="${C.k}" stroke-width="3"/>
+  <path d="M246 268 c-6 -8 -18 -2 -12 8 l12 10 l12 -10 c6 -10 -6 -16 -12 -8z" fill="${C.r}"/></svg>`;
+/* Léa et Tom */
+function kid(x, top, hair, girl){
+  return `<g transform="translate(${x} 0)">
+   <path d="M-11 74 V50 a11 11 0 0 1 22 0 V74z" fill="${top}"/>
+   <circle cx="0" cy="32" r="9" fill="${C.s}"/>
+   ${girl?`<path d="M-10 31 c0 -14 20 -14 20 0 c-4 -6 -16 -6 -20 0z" fill="${hair}"/><path d="M8 28 c8 2 10 10 6 16 c-1 -6 -4 -9 -7 -10z" fill="${hair}"/><circle cx="10" cy="26" r="2.5" fill="${C.y}"/>`
+         :`<path d="M-10 30 c0 -14 20 -14 20 0 c-6 -5 -14 -5 -20 0z" fill="${hair}"/>`}
+   <circle cx="-3" cy="33" r="1.3" fill="${C.k}"/><circle cx="3" cy="33" r="1.3" fill="${C.k}"/></g>`;
+}
+function kids(home, anon){
+  return `<svg viewBox="0 0 110 80" aria-hidden="true">
+   <g transform="translate(18 0)"><path d="M-13 78 V38 a13 13 0 0 1 26 0 V78z" fill="${home?"#8A94A6":"#5B6475"}"/><circle cx="0" cy="16" r="10" fill="${C.s2}"/><path d="M-10 14 c0 -14 20 -14 20 0 c-6 -4 -14 -4 -20 0z" fill="${C.h}"/>
+   ${home?`<path d="M-10 46 h20 v26 h-20z" fill="#fff" opacity=".85"/>`:`<rect x="-2" y="40" width="18" height="22" rx="2" fill="${C.y}" transform="rotate(-12)"/>`}</g>
+   ${kid(62,C.r,C.h,true)}${kid(90,C.b,"#6B4A2B",false)}
+   ${anon?"":`<text x="62" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" font-family="Montserrat,Arial">Léa</text>
+   <text x="90" y="12" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" font-family="Montserrat,Arial">Tom</text>`}</svg>`;
+}
+/* Miniature vidéo */
+function videoThumb(){
+  return `<svg viewBox="0 0 320 180" aria-hidden="true">
+   <rect width="320" height="180" fill="#1B2D48"/>
+   <rect x="20" y="20" width="150" height="110" rx="8" fill="#0C1622" stroke="${C.y}" stroke-width="3" stroke-dasharray="10 6"/>
+   <ellipse cx="95" cy="70" rx="30" ry="38" fill="#F2F2F2"/><circle cx="84" cy="64" r="5" fill="#1B2D48"/><circle cx="106" cy="64" r="5" fill="#1B2D48"/><path d="M86 88 q9 6 18 0" stroke="#1B2D48" stroke-width="3" fill="none"/>
+   <rect x="64" y="30" width="62" height="80" fill="none" stroke="#5BD08F" stroke-width="3"/>
+   <text x="95" y="124" font-family="Montserrat,Arial" font-size="10" font-weight="800" fill="#5BD08F" text-anchor="middle">VISAGE DÉTECTÉ</text>
+   <text x="240" y="40" font-family="Montserrat,Arial" font-weight="900" font-size="30" fill="${C.r}" text-anchor="middle">&lt;/&gt;</text>
+   <g class="play"><circle cx="240" cy="92" r="30" fill="${C.y}"/><path d="M230 76 l26 16 l-26 16z" fill="${C.k}"/></g></svg>`;
+}
+
+/* ============ CONTENU ============ */
+const LEVELS = [
+{ ill:"l1", title:"Vrai ou faux : l’état des lieux", grade:"Apprenti·e", bug:"«Les inégalités, c’est du passé.»",
+  mission:"Cinq affirmations. À toi de démêler le vrai du faux.",
+  screens:[
+  {type:"tf", q:"Les femmes gagnent autant que les hommes en France.", a:false,
+   r:{anim:"bills", big:"−22 %", text:"C’est l’écart moyen de revenu entre femmes et hommes. À temps de travail égal, il reste 14 %. Quand un homme gagne 2 000 €, une femme touche 1 560 €.", src:"Insee, données 2025 – Observatoire des inégalités"}},
+  {type:"tf", q:"Les femmes ont toujours pu signer un contrat de travail sans l’accord de leur mari.", a:false,
+   r:{anim:"calendar", text:"Avant 1965, une femme mariée devait avoir l’accord de son mari pour travailler ou ouvrir un compte en banque. C’était hier : peut-être du vivant de tes grands-parents.", src:"Onisep, quiz égalité filles-garçons"}},
+  {type:"tf", q:"Il y a beaucoup plus de joueurs que de joueuses de jeux vidéo en France.", a:false,
+   r:{anim:"gauge", big:"1 sur 2", text:"1 personne sur 2 qui joue aux jeux vidéo est une femme. Pourtant, beaucoup de joueuses évoluent encore dans des espaces où leur pratique est minimisée, remise en question ou jugée moins sérieuse.", src:"La place des femmes dans l’écosystème du jeu vidéo – Women in Games France – Juin 2026"}},
+  {type:"tf", q:"Les filles font autant de sport que les garçons.", a:false,
+   r:{big:"2× moins", text:"Les filles ont deux fois moins d’activités sportives que les garçons. Et 49 % des adolescentes abandonnent la pratique sportive avant 15 ans. En cause : la puberté, les stéréotypes et le manque de moyens.", src:"Étude MGEN et Kantar – Janvier 2026"}},
+  {type:"choice", q:"Qui est responsable du plus grand nombre d’accidents mortels sur la route ?", options:["Les femmes","Les hommes","Autant les unes que les autres"], correct:1,
+   r:{big:"83 à 84 %", text:"Les hommes sont responsables d’environ 83 à 84 % des accidents mortels. «Femme au volant, mort au tournant» ? Les chiffres disent exactement le contraire.", src:"Bilan 2025 de la Sécurité routière"}},
+  {type:"tf", q:"Les femmes occupent moins d’un quart des emplois du numérique.", a:true,
+   r:{anim:"people", big:"24 %", text:"Les femmes occupent 24 % des emplois des métiers du numérique. Et seulement 6 % des développeur·ses d’intelligence artificielle sont des femmes.", src:"Insee Références, octobre 2025 ; Unesco"}}
+  ]},
+{ ill:"l2", title:"D’où viennent les clichés ?", grade:"Junior", bug:"«Mes choix sont 100 % libres.»",
+  mission:"Remonte la piste : d’où viennent nos idées sur les métiers ?",
+  screens:[
+  {type:"rank", id:"influences", q:"Qu’est-ce qui influence le plus tes choix d’orientation ?", hint:"Touche les cartes de la plus importante à la moins importante.",
+   items:["Mes passions","Ma famille","Mes amis","Mes profs","Les séries et les réseaux","Ce que la société attend"]},
+  {type:"sort", q:"Range chaque jouet dans le rayon où on le trouve en magasin.", buckets:["Rayon bleu","Rayon rose"], colors:["blue","pink"],
+   items:[{t:"Établi à outils",b:0,ic:"etabli"},{t:"Kit de chimie",b:0,ic:"chimie"},{t:"Circuit de voitures",b:0,ic:"voiture"},{t:"Poupée bébé",b:1,ic:"poupee"},{t:"Kit de perles",b:1,ic:"perles"},{t:"Tête à coiffer",b:1,ic:"tete"}],
+   r:{text:"Rayon bleu : construire, expérimenter, agir. Rayon rose : prendre soin, décorer, créer. Dès 3 ans, filles et garçons n’entraînent pas les mêmes compétences. Ces jeux différents modifient même le développement de notre cerveau, qui se construit avec ce qu’on apprend.", src:"Neuromythes : cerveau masculin versus cerveau féminin – Christophe Rodo – 2018"}},
+  {type:"choice", strip:0, kicker:"Léa et Tom, à la maison", q:"Léa et Tom sont frère et sœur. Combien de parents pensent avoir éduqué leurs filles et leurs fils de la même façon ?", options:["2 sur 10","4 sur 10","9 sur 10"], correct:1,
+   r:{big:"41 % contre 21 %", text:"41 % des parents pensent avoir éduqué leurs filles et leurs fils de la même façon. Mais seulement 21 % des enfants estiment avoir reçu le même traitement que l’autre genre.", src:"Étude du Haut Conseil à l’Égalité entre les femmes et les hommes (HCE), citée en 2024"}},
+  {type:"choice", strip:1, kicker:"Léa et Tom, au lycée", q:"Léa et Tom ont les mêmes notes en maths. À qui les profs proposent-ils le plus une filière scientifique ?", options:["Autant à Léa qu’à Tom","Plus souvent à Tom","Plus souvent à Léa"], correct:1,
+   r:{big:"2× plus", text:"À notes égales, les profs proposent 2 fois plus souvent les filières scientifiques aux garçons. Sans le vouloir, tout le monde entretient le cliché.", src:"«Le rôle des professeurs de mathématiques et de physique dans l’orientation des filles vers des études scientifiques» – Éducation & formations – Novembre 2008"}},
+  {type:"choice", visual:"classes", kicker:"Même figure, deux classes", q:"Les deux classes doivent recopier la même figure. Seul le nom de l’exercice change. Qui réussit le mieux ?",
+   options:["Les deux classes réussissent pareil","Les filles réussissent mieux en «dessin», les garçons en «géométrie»","Les garçons réussissent mieux dans les deux cas"], correct:1,
+   r:{text:"Le simple nom de l’exercice change les résultats. Quand on croit qu’une matière «n’est pas pour nous», on réussit moins bien.", src:"Expérience de l’université de Provence"}},
+  {type:"sort", q:"Ces formations accueillent-elles surtout des filles ou surtout des garçons ?", buckets:["Surtout des filles","Surtout des garçons"],
+   items:[{t:"Assistance sociale",b:0,i:"92,5 % de filles"},{t:"BTS Diététique",b:0,i:"77,4 % de filles"},{t:"CAP Petite enfance",b:0,i:"94,6 % de filles"},{t:"Informatique, maths, physique",b:1,i:"87 % de garçons"},{t:"Écoles d’ingénieurs",b:1,i:"72 % de garçons"},{t:"CAP Menuiserie",b:1,i:"91,7 % de garçons"}],
+   r:{big:"10 % et 5 %", text:"Seulement 10 % des filles et 5 % des garçons envisagent une orientation «atypique». Les clichés pèsent sur tout le monde.", src:"F. Vouillot ; Insee Références 2017 ; Diplomètre (diplometre.fr)"}}
+  ]},
+{ ill:"l3", title:"Les clichés coûtent cher à tout le monde", grade:"Confirmé·e", bug:"«Un vrai homme ne pleure pas.»",
+  mission:"Les clichés n’enferment pas que les filles. Voyons ce qu’ils coûtent.",
+  screens:[
+  {type:"post"},
+  {type:"slider", id:"gravite", q:"Ces conseils, c’est grave ?", left:"Pas grave du tout", right:"Très grave"},
+  {type:"care", rules:true, strike:[0,2], kicker:"«Ne pas pleurer», «Ne pas demander d’aide»", title:"Tout garder pour soi, ça a un prix",
+   big:"3×", text:"En France, les hommes meurent trois fois plus souvent par suicide que les femmes. Une des raisons : on leur apprend à cacher leurs émotions et à ne pas demander d’aide. Exprimer ce qu’on ressent, pleurer, demander de l’aide : c’est une force, pas une faiblesse.",
+   help:"Si ça ne va pas, pour toi ou pour quelqu’un que tu connais, parles-en à un adulte de confiance. Tu peux aussi appeler le <b>3114</b> (gratuit, 24 h/24, 7 j/7) ou <b>Fil Santé Jeunes</b> au <b>0 800 235 236</b> (gratuit et anonyme).",
+   src:"DREES, Études et résultats n° 1364, 2026 ; programme Papageno"},
+  {type:"choice", rules:true, strike:[1], q:"Violences, accidents, prison… Combien coûtent chaque année à la société les comportements liés aux clichés de virilité ?", options:["1 milliard d’euros","10 milliards d’euros","Près de 100 milliards d’euros"], correct:2,
+   r:{anim:"piggy", text:"C’est l’estimation de l’historienne Lucile Peytavin. De quoi construire des centaines d’hôpitaux chaque année.", src:"L. Peytavin, Le coût de la virilité, 2021", more:{t:"Vidéo pour aller plus loin", u:"https://www.youtube.com/watch?v=E_TjNyQUuWI"}}},
+  {type:"choice", rules:true, visual:"feed", kicker:"D’où viennent ces règles ?", q:"Pourquoi vois-tu autant de vidéos avec des clichés de virilité sur tes réseaux sociaux ?", options:["Quelqu’un les choisit pour moi","Un algorithme les choisit pour moi","C’est le hasard"], correct:1,
+   r:{text:"Les réseaux sont conçus pour capter ton attention : un algorithme choisit ce qui te fera rester. Les contenus qui choquent ou impressionnent, comme ces «règles», sont poussés en priorité. Justement, les algorithmes ont-ils des préjugés ?", src:"France Inter, «Les contenus masculinistes poussés par les algorithmes», octobre 2026", more:{t:"Écouter le podcast de France Inter : «Les contenus masculinistes poussés par les algorithmes»", u:"https://www.radiofrance.fr/franceinter/podcasts/veille-sanitaire/veille-sanitaire-du-mercredi-14-octobre-2026-4063957"}}}
+  ]},
+{ ill:"l4", title:"Les algorithmes ont-ils des préjugés ?", grade:"Expert·e", bug:"«Une machine, c’est forcément neutre.»",
+  mission:"Entre dans la tête d’une intelligence artificielle.",
+  screens:[
+  {type:"order", tart:true, q:"Remets dans l’ordre les étapes pour préparer une tartine.", items:["Acheter le pain et la pâte à tartiner","Couper une tranche de pain","Ouvrir le pot","Tartiner la tranche","Refermer le pot","Manger la tartine"],
+   before:[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]],
+   r:{text:"Bravo, tu viens d’écrire un algorithme : une suite d’instructions précises pour arriver à un résultat. Certaines étapes peuvent s’inverser (couper le pain ou ouvrir le pot en premier), d’autres non : impossible de tartiner avant d’avoir ouvert le pot ! Une IA, c’est un algorithme qui apprend à partir d’exemples."}},
+  {type:"multi", q:"Selon toi, parmi ces propositions, lesquelles utilisent un algorithme ?", hint:"Plusieurs réponses possibles.", options:["Mario Kart","Le fil TikTok","Une recette de cuisine","Un coucher de soleil"], correct:[0,1,2],
+   r:{text:"Le coucher de soleil, c’est de la physique, pas des instructions écrites par quelqu’un. Tout le reste suit des règles conçues par des humains."}},
+  {type:"train"},
+  {type:"choice", visual:"cv2", q:"Deux nouvelles candidatures arrivent. Laquelle ton IA va-t-elle garder ?", options:["Hugo","Sarah","Les deux"], correct:0,
+   r:{text:"Ton IA a appris que «bon profil = homme». Elle écarte Sarah, pourtant plus diplômée.", stamp:true}},
+  {type:"choice", q:"Pourquoi l’IA a-t-elle rejeté Sarah ?", options:["Son CV était moins bon","L’IA a appris uniquement avec des CV d’hommes","L’IA a eu un bug informatique"], correct:1,
+   r:{text:"C’est arrivé pour de vrai : l’algorithme de recrutement d’Amazon écartait les CV de femmes. L’entreprise a dû l’abandonner.", src:"Reuters, 2018"}},
+  {type:"video", title:"Joy Buolamwini, chercheuse au MIT, teste un logiciel de reconnaissance faciale.", yt:"6n3zvya2lHs", unlock:60,
+   watchEmbed:"Regarde la vidéo en entier (3 minutes), avec les sous-titres en français.",
+   watchLink:"Touche la vidéo: elle s’ouvre sur YouTube avec les sous-titres en français. Regarde-la en entier (3 minutes), puis reviens ici.", src:"TEDx Beacon Street, 2016"},
+  {type:"choice", q:"Qu’a dû porter Joy Buolamwini pour que le logiciel reconnaisse son visage ?", options:["Des lunettes","Une casquette","Un masque blanc","Une écharpe"], correct:2,
+   r:{text:"Les logiciels avaient surtout appris avec des visages d’hommes blancs. Ils reconnaissaient mal les femmes noires.", src:"Joy Buolamwini, MIT Media Lab"}},
+  {type:"choice", q:"On demande à une IA de dessiner «une personne qui dirige une entreprise». Que dessine-t-elle le plus souvent ?", options:["Un homme","Une femme","Autant l’un que l’autre"], correct:0,
+   r:{text:"Et pour «secrétaire», elle dessine surtout des femmes. L’IA reproduit les clichés des millions d’images qu’on lui a montrées.", src:"Expérience de l’association Jamais Sans Elles"}},
+  {type:"choice", q:"Même âge, mêmes symptômes : douleur dans la poitrine et dans le bras. Pour la femme, une appli de santé propose…", options:["Une crise cardiaque","Une crise d’angoisse"], correct:1,
+   r:{text:"Pour l’homme : crise cardiaque. Pour la femme : crise d’angoisse. Alors que c’est le même problème, et qu’il peut être mortel.", src:"The Times, «It’s hysteria, not a heart attack, GP app Babylon tells women»"}},
+  {type:"sort", q:"Comment réparer ce genre de bug ?", buckets:["Ce qui répare","Ce qui ne change rien"],
+   items:[{t:"Des équipes mixtes",b:0},{t:"Des données variées",b:0},{t:"Tester sur tous les publics",b:0},{t:"Des ordinateurs plus puissants",b:1},{t:"Calculer plus vite",b:1}],
+   r:{duo:[["gebru","Timnit Gebru","Chercheuse en éthique de l’IA"],["nenta","Stephanie Nenta","Fondatrice d’Xtramile"]], text:"Timnit Gebru et Stephanie Nenta font exactement ça : traquer et corriger les biais des IA. La mixité dans la tech, ce n’est pas un bonus, c’est une condition pour des outils justes."}}
+  ]},
+{ ill:"l5", title:"Le geek, c’est qui ?", grade:"Senior", bug:"«L’informatique, c’est pour les geeks.»",
+  mission:"Teste ta propre image du numérique.",
+  screens:[
+  {type:"poll", id:"geek", multi:true, q:"Pour toi, un geek, c’est quelqu’un qui…", hint:"Coche autant de réponses que tu veux. Il n’y a pas de mauvaise réponse.",
+   options:["Est fort en maths","Est toujours sur les écrans","Est fan de jeux vidéo","Sait pirater","Est plutôt un garçon","Est un peu à part"]},
+  {type:"swipe", q:"Vrai ou faux ? Glisse chaque carte.", hint:"À droite si c’est vrai, à gauche si c’est faux. Tu peux aussi utiliser les boutons.",
+   cards:[
+    {t:"Pour travailler dans l’informatique, il faut être très fort en maths.", a:false, r:"Beaucoup de métiers demandent surtout de la logique, de la créativité et du travail d’équipe."},
+    {t:"Dans le numérique, on passe toute sa journée derrière un écran.", a:false, r:"Pilote de drone, roboticienne, cheffe de projet : beaucoup de métiers se font sur le terrain et en équipe."},
+    {t:"On peut travailler dans le numérique depuis n’importe où, même en voyage.", a:true, r:"Beaucoup d’entreprises proposent du télétravail, et le numérique recrute dans le monde entier."},
+    {t:"Il faut au moins 5 ans d’études pour travailler dans le numérique.", a:false, r:"Beaucoup de métiers sont accessibles dès Bac+2 : game développeur·se, graphiste 2D, roboticien·ne…"},
+    {t:"L’informatique est une invention récente.", a:false, r:"Ada Lovelace écrit le premier programme informatique en 1843, avant même l’invention des ordinateurs."}],
+   r:{text:"Cinq idées reçues de moins. Le numérique, c’est bien plus varié que l’image du geek derrière son écran."}},
+  {type:"match", q:"Qui a inventé quoi ?", hint:"Touche une inventrice, puis son invention.",
+   pairs:[["Hedy Lamarr","La technologie du wifi et du GPS"],["Margaret Hamilton","Le logiciel d’Apollo 11"],["Ada Lovelace","Le premier programme informatique"],["Marian Croak","Les appels vidéo"]], imgs:["hedy","hamilton","ada","croak"],
+   r:{text:"Toutes ont changé notre quotidien. Pourtant, on les cite rarement dans les manuels."}},
+  {type:"draw", q:"Comment a évolué la part de femmes dans l’informatique depuis 1970 ?", hint:"Trace avec ton doigt ou ta souris la courbe que tu imagines.",
+   r:{text:"Dans les années 80, l’informatique était un secteur mixte. Puis les ordinateurs et les consoles ont été vendus comme des jouets «pour garçons», et la part de femmes a été divisée par deux en 30 ans."}}
+  ]},
+{ ill:"l6", title:"Devine le métier", grade:"Lead Tech", bug:"«Il y a des métiers de filles et des métiers de garçons.»",
+  mission:"Sept personnes, sept métiers. Ne te fie pas aux apparences.",
+  screens:[
+  {type:"choice", flip:true, visual:"p", who:{img:"jade",n:"Jade Raymond",i:"JR",c:"#D23347"}, q:"Quel est le métier de Jade ?", options:["Actrice","Game développeuse"], correct:1,
+   r:{text:"Elle a travaillé sur Les Sims et produit Assassin’s Creed. Elle traduit les mécanismes d’un jeu en code.", src:"Accessible dès Bac+2"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"elena",n:"Elena Faliez",i:"EF",c:"#FFD13C"}, q:"Quel est le métier d’Elena ?", options:["Miss Île-de-France","Experte en cybersécurité","Les deux"], correct:2,
+   r:{text:"Miss Île-de-France 2023 et consultante en cybersécurité : elle attaque les systèmes informatiques pour trouver leurs failles avant les pirates.", src:"Accessible dès Bac+3"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"sihame",n:"Sihame Aarab",i:"SA",c:"#335B90"}, q:"Quel est le métier de Sihame ?", options:["Influenceuse","Data scientist"], correct:1,
+   r:{text:"Chez Microsoft, elle conçoit des algorithmes qui analysent d’énormes quantités de données.", src:"Accessible dès Bac+5"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"lexie",n:"Lexie Janson",i:"LJ",c:"#D23347"}, q:"Quel est le métier de Lexie ?", options:["Photographe","Pilote et développeuse de drones"], correct:1,
+   r:{text:"Elle construit, programme et pilote des drones de course, et partage sa passion sur les réseaux.", src:"Accessible dès Bac+2"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"amelie",n:"Amélie Cordier",i:"AC",c:"#FFD13C"}, q:"Quel est le métier d’Amélie ?", options:["Roboticienne","Professeure de SVT"], correct:0,
+   r:{text:"Elle conçoit des robots et leur intelligence artificielle, de la mécanique jusqu’à la programmation.", src:"Accessible dès Bac+2"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"kebe",n:"Fatoumata Kébé",i:"FK",c:"#D23347"}, q:"Quel est le métier de Fatoumata ?", options:["Astrophysicienne","Aide-soignante"], correct:0,
+   r:{text:"Docteure en astronomie, elle étudie les débris spatiaux, ces restes de fusées et de satellites qui tournent autour de la Terre. Elle a aussi fondé l’association Éphémérides pour faire découvrir l’astronomie aux jeunes.", src:"Doctorat (Bac+8)"}},
+  {type:"choice", flip:true, visual:"p", who:{img:"pjd",n:"Pierre-Jean Deguingand",i:"PJD",c:"#335B90"}, q:"Quel est le métier de Pierre-Jean ?", options:["Start-upper","Sage-femme"], correct:1,
+   r:{text:"Sage-femme à Nantes depuis 2012, Pierre-Jean suit les grossesses et réalise les échographies. Ses patientes lui donnent 5/5 sur près de 100 avis Google: attentif, rassurant, compétent. La preuve qu’un homme peut exceller dans ce métier, ouvert aux hommes depuis 1982!", src:"Diplôme en 5 ans", more:{t:"Sage-femme, un métier qui attire peu les hommes (CIDJ)", u:"https://www.cidj.com/s-orienter/avec-nos-focus-metiers/sage-femme-un-metier-qui-attire-peu-les-hommes"}}},
+  {type:"persona"}
+  ]}
+];
+
+const PERSONA = {
+  qs:[
+    {q:"Le week-end, tu préfères…", o:["Dessiner ou inventer des histoires","Démonter et réparer des objets","Résoudre des énigmes","Organiser une sortie entre amis"]},
+    {q:"Dans un projet de groupe, tu es plutôt celui ou celle qui…", o:["A les idées","Fabrique","Vérifie que tout marche","Coordonne l’équipe"]},
+    {q:"Ton appli préférée, c’est plutôt…", o:["Un jeu","Un tuto de bricolage","Un jeu de logique","Un réseau social"]},
+    {q:"Plus tard, tu aimerais…", o:["Créer des mondes","Construire des machines","Protéger ou comprendre","Faire équipe et convaincre"]}
+  ],
+  res:[
+    {t:"créatif·ve", m:["Game développeur·se","Graphiste 2D"]},
+    {t:"bâtisseur·se", m:["Roboticien·ne","Pilote de drones"]},
+    {t:"enquêteur·rice", m:["Data scientist","Expert·e en cybersécurité"]},
+    {t:"chef·fe d’orchestre", m:["Chef·fe de projet digital","Community manager"]}
+  ]
+};
+const FAKE_NAMES = ["PixelNinja","Kraken42","LuneBleue","Zébulon","TacoCode","Mistral","BugBuster","Nova","Capitaine404","Orbite","Sushi"];
+const AVATARS = ["🤖","🦊","🐙","🦉","🐼","👾"];
+
+/* ============ ÉTAT ============ */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const S = { pseudo:"", avatar:"🤖", score:0, shown:0, streak:0, pos:0, steps:[], tries:0, t0:0, sound:true,
+  answered:new Set(), ended:new Set(), struck:new Set(), fbText:"", fbC:[false,false,false], avisSent:false, fakes: FAKE_NAMES.map(n=>({n, s:0})) };
+let V; // conteneur de l’écran courant
+const RM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ============ PARCOURS ============ */
+const LV = LEVELS.filter(l => VERSION==="jit" || !l.jit);
+const NB = LV.filter(l=>!l.jit).length;
+function buildSteps(){
+  const st=[{k:"login"},{k:"mission"},{k:"rules"}];
+  LV.forEach((L,li)=>{
+    st.push({k:"intro",L});
+    L.screens.forEach((sc,i)=>st.push({k:"screen",L,sc,key:li+"-"+i}));
+    if(!L.jit) st.push({k:"end",L});
+  });
+  st.push({k:"feedback"},{k:"finale"});
+  return st;
+}
+S.steps = buildSteps();
+const levelNo = L => L.jit ? "Bonus" : `Niveau ${LV.indexOf(L)+1}`;
+
+/* ============ OUTILS ============ */
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let actx;
+function beep(ok){
+  if(!S.sound) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const now = actx.currentTime;
+    const notes = ok ? [523.25, 659.25, 783.99] : [220, 165];
+    notes.forEach((freq, idx) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = ok ? "triangle" : "sawtooth";
+      o.frequency.setValueAtTime(freq, now + idx * 0.06);
+      g.gain.setValueAtTime(0.11, now + idx * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.22);
+      o.connect(g).connect(actx.destination);
+      o.start(now + idx * 0.06);
+      o.stop(now + idx * 0.06 + 0.24);
+    });
+  }catch(e){}
+}
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+
+/* Lecture à voix haute : voix féminine française si disponible, bouton lecture / arrêt */
+let VOICE=null;
+const FEM=/(am[ée]lie|audrey|aur[ée]lie|marie|julie|virginie|denise|hortense|c[ée]line|l[ée]a|chantal|sylvie|[ée]lo[iï]se|vivienne|female|femme|google fran)/i;
+const MASC=/(thomas|daniel|nicolas|henri|paul|claude|guillaume|jacques|mathieu|antoine|jean|rémi|remi|male|homme)/i;
+function pickVoice(){
+  if(!("speechSynthesis" in window)) return;
+  const vs=speechSynthesis.getVoices().filter(v=>(v.lang||"").toLowerCase().startsWith("fr"));
+  VOICE = vs.find(v=>FEM.test(v.name)) || vs.find(v=>!MASC.test(v.name)) || vs[0] || null;
+}
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function setSpeakBtn(on){ const b=$("#speak"); b.textContent = on?"⏹":"🔊"; b.classList.toggle("on",on); b.setAttribute("aria-label", on?"Arrêter la lecture":"Lire l’écran à voix haute"); b.title = on?"Arrêter la lecture":"Lire à voix haute"; }
+function stopSpeak(){ if("speechSynthesis" in window) speechSynthesis.cancel(); setSpeakBtn(false); }
+function speak(){
+  if(!("speechSynthesis" in window)){ toast("La lecture à voix haute n’est pas disponible sur cet appareil."); return; }
+  if(speechSynthesis.speaking){ stopSpeak(); return; }
+  const parts=[...app.querySelectorAll(".say")].map(e=>e.innerText.trim()).filter(Boolean);
+  const u=new SpeechSynthesisUtterance(parts.join(". ") || app.innerText);
+  if(!VOICE) pickVoice();
+  if(VOICE) u.voice=VOICE;
+  u.lang="fr-FR"; u.rate=.95; u.pitch=1.1;
+  u.onend=u.onerror=()=>setSpeakBtn(false);
+  setSpeakBtn(true); speechSynthesis.speak(u);
+}
+$("#speak").onclick = speak;
+$("#snd").onclick = () => { S.sound=!S.sound; $("#snd").textContent=S.sound?"🔔":"🔕"; $("#snd").setAttribute("aria-label", S.sound?"Couper les sons":"Activer les sons"); };
+
+$("#theme").onclick = () => {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  if (isLight) {
+    document.documentElement.removeAttribute("data-theme");
+    $("#theme").textContent = "☀️";
+  } else {
+    document.documentElement.setAttribute("data-theme", "light");
+    $("#theme").textContent = "🌙";
+  }
+};
+
+function scoreText(n){ return n + " XP"; }
+
+function updateCombo(){
+  const c = $("#combo");
+  if (!c) return;
+  if (S.streak >= 2) {
+    c.hidden = false;
+    c.textContent = `🔥 x${S.streak}`;
+    c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
+  } else {
+    c.hidden = true;
+  }
+}
+function setBar(){
+  $("#score").textContent = scoreText(S.shown);
+  const st=S.steps[S.pos];
+  $("#lvlname").textContent = st.L ? `${levelNo(st.L)} · ${st.L.title}` : (st.k==="feedback"||st.k==="finale" ? "Fin de mission" : "Débugge les clichés");
+  $("#prog").style.width = (S.pos/(S.steps.length-1)*100) + "%";
+}
+
+/* Points : un «+N» s’envole jusqu’au score, qui s’incrémente */
+function countUp(target){
+  const el=$("#score"); el.classList.add("bump");
+  const start=S.shown, d=target-start, t0=performance.now(), dur=RM()?0:600;
+  const step=t=>{ const k=dur?Math.min(1,(t-t0)/dur):1; S.shown=Math.round(start+d*k); el.textContent=scoreText(S.shown); if(k<1) requestAnimationFrame(step); else setTimeout(()=>el.classList.remove("bump"),250); };
+  requestAnimationFrame(step);
+}
+function fly(from, p){
+  const target=S.score;
+  if(RM() || !from || !from.getBoundingClientRect || !document.createElement("div").animate){ countUp(target); return; }
+  const r=from.getBoundingClientRect(), t=$("#score").getBoundingClientRect();
+  const x0=r.left+r.width/2, y0=r.top+Math.min(r.height/2,30);
+  const d=document.createElement("div"); d.className="fly"; d.textContent="+"+p; d.setAttribute("aria-hidden","true");
+  d.style.left=x0+"px"; d.style.top=y0+"px"; document.body.appendChild(d);
+  const dx=t.left+t.width/2-x0, dy=t.top-y0;
+  const a=d.animate([
+    {transform:"translate(-50%,0) scale(.6)",opacity:0},
+    {transform:"translate(-50%,-34px) scale(1.5)",opacity:1,offset:.3},
+    {transform:"translate(-50%,-34px) scale(1.5)",opacity:1,offset:.5},
+    {transform:`translate(calc(-50% + ${dx}px),${dy}px) scale(.7)`,opacity:.9}
+  ],{duration:1200,easing:"ease-in-out"});
+  a.onfinish=()=>{ d.remove(); countUp(target); };
+}
+function award(kind, el){
+  const key = S.steps[S.pos].key;
+  if(S.answered.has(key)) return 0;   // déjà répondu (retour en arrière) : pas de points en double
+  S.answered.add(key);
+  let p;
+  if(kind === "opinion") {
+    p = 50;
+  } else if(S.tries === 0) {
+    S.streak++;
+    const sec = (Date.now() - S.t0) / 1000;
+    const speedBonus = Math.max(0, Math.round(20 * (1 - sec / 15)));
+    const comboBonus = S.streak >= 2 ? Math.min(50, (S.streak - 1) * 15) : 0;
+    p = 100 + speedBonus + comboBonus;
+  } else {
+    S.streak = 0;
+    p = 50;
+  }
+  updateCombo();
+  S.score += p; beep(true); fly(el, p + " XP");
+  return p;
+}
+function fail(el){
+  S.tries++; S.streak = 0; updateCombo(); beep(false);
+  if(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake","no"); setTimeout(()=>el.classList.remove("no"),600); }
+  const m = V.querySelector("#msg"); if(m) m.textContent = "Oups, bug détecté ! Relis bien et réessaie.";
+}
+function revealInner(r){
+  r=r||{};
+  return `${r.anim?animHTML(r.anim):""}
+    ${r.big?`<div class="big">${r.big}</div>`:""}
+    ${r.duo?`<div class="duo">${r.duo.map(([k,n,d])=>`<figure><img src="${IMG[k]}" alt="Photo de ${n}"><figcaption>${n}<small>${d}</small></figcaption></figure>`).join("")}</div>`:""}
+    ${r.text?`<p>${r.text}</p>`:""}
+    ${r.check?`<span class="tag">Chiffre à vérifier avant mise en ligne</span>`:""}
+    ${r.src?`<p class="src">${/^(Accessible|Diplôme|Doctorat)/.test(r.src)?"🎓 ":"Source : "}${r.src}</p>`:""}
+    ${r.more?`<p class="src more">▶ <a href="${r.more.u}" target="_blank" rel="noopener">${r.more.t}</a></p>`:""}`;
+}
+function revealHTML(r){
+  return `<div class="reveal say" role="status">${revealInner(r)}</div>
+  <button class="btn yellow center mt" id="next">Continuer</button>`;
+}
+function done(sc, el, kind){
+  const r=sc.r||{};
+  const m=V.querySelector("#msg"); if(m) m.textContent="";
+  const fb=V.querySelector("#fb");
+  const fresh=!S.answered.has(S.steps[S.pos].key);
+  if(sc.flip){
+    const back=V.querySelector(".face.back");
+    back.innerHTML=revealInner(r); back.classList.add("say"); back.setAttribute("role","status");
+    V.querySelector(".flip").classList.add("on");
+    fb.innerHTML=`<button class="btn yellow center mt" id="next">Continuer</button>`;
+    if(r.anim) runAnim(r.anim, back);
+  } else {
+    fb.innerHTML=revealHTML(r);
+    if(r.anim) runAnim(r.anim, fb);
+  }
+  if(r.stamp){ const c=V.querySelector("#cv-sarah"); if(c && !c.querySelector(".stamp")) c.insertAdjacentHTML("beforeend",'<span class="stamp">REJETÉE</span>'); }
+  if(sc.strike && fresh) strikeRules(sc.strike);
+  if(sc.strip!==undefined) showBubble(sc.strip);
+  V.querySelector("#next").onclick=next;
+  if(kind!=="opinion") confetti(el);
+  award(kind, el);
+  setTimeout(()=>fb.scrollIntoView({behavior:RM()?"auto":"smooth", block:"nearest"}), sc.flip?700:0);
+}
+
+/* --- Confettis aux couleurs de la charte --- */
+function confetti(el){
+  if(RM() || !el || !document.body.animate) return;
+  const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+  const cols=["#335B90","#FFD13C","#D23347"];
+  for(let i=0;i<22;i++){
+    const d=document.createElement("div"); d.className="confetti"; d.style.background=cols[i%3];
+    document.body.appendChild(d);
+    const dx=(Math.random()-.5)*260, up=-60-Math.random()*120, rot=Math.random()*720-360;
+    d.animate([
+      {transform:`translate(${x}px,${y}px) rotate(0)`,opacity:1},
+      {transform:`translate(${x+dx*.6}px,${y+up}px) rotate(${rot/2}deg)`,opacity:1,offset:.4},
+      {transform:`translate(${x+dx}px,${y+up+220}px) rotate(${rot}deg)`,opacity:0}
+    ],{duration:1100+Math.random()*400,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>d.remove();
+  }
+}
+
+/* --- Compteur animé --- */
+function countNum(el, from, to, dur, fmt){
+  fmt=fmt||(v=>v);
+  if(RM()){ el.textContent=fmt(to); return; }
+  const t0=performance.now();
+  const f=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=fmt(Math.round(from+(to-from)*e)); if(k<1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+const eur=v=>v.toLocaleString("fr-FR")+" €";
+
+/* --- Animations des réponses --- */
+const PERSON=`<svg viewBox="0 0 20 32" aria-hidden="true"><circle cx="10" cy="6" r="5"/><path d="M2 31 V18 a8 8 0 0 1 16 0 V31 Z"/></svg>`;
+function animHTML(a){
+  if(a==="bills") return `<div aria-hidden="true">
+    <div class="billrow"><div class="bill m">2 000 € <small>Lui</small></div></div>
+    <div class="billrow"><div class="bill f"><span class="fv">2 000 €</span> <small>Elle</small></div><div class="piece">−22 %</div></div></div>`;
+  if(a==="calendar") return `<div class="cal" aria-hidden="true"><b>Année</b><span class="cy">1900</span></div><div class="big" style="position:absolute;left:-9999px">1965</div>`;
+  if(a==="gauge") return `<div class="gauge" aria-hidden="true"><i></i><span style="left:14px">Joueuses</span><span style="right:14px">Joueurs</span></div>`;
+  if(a==="people") return `<div class="people" aria-hidden="true">${Array.from({length:26},()=>PERSON).join("")}</div>`;
+  if(a==="piggy") return `<svg class="piggy" viewBox="0 0 280 190" aria-hidden="true">
+      <g class="coins"></g>
+      <ellipse cx="140" cy="120" rx="80" ry="55" fill="#F4B6C2"/>
+      <path d="M95 75 l-10 -28 l28 16 z" fill="#E58FA1"/>
+      <ellipse cx="216" cy="122" rx="16" ry="20" fill="#E58FA1"/><circle cx="212" cy="116" r="3" fill="#7a2a3a"/><circle cx="212" cy="128" r="3" fill="#7a2a3a"/>
+      <circle cx="185" cy="102" r="5" fill="#000"/>
+      <rect x="120" y="66" width="44" height="7" rx="3.5" fill="#7a2a3a"/>
+      <rect x="92" y="165" width="16" height="22" rx="5" fill="#E58FA1"/><rect x="168" y="165" width="16" height="22" rx="5" fill="#E58FA1"/>
+      <g class="spill"></g></svg>
+    <div class="pigcount">0 Md€</div>`;
+  return "";
+}
+function runAnim(a, root){
+  if(a==="bills"){
+    const p=root.querySelector(".piece"), fv=root.querySelector(".fv");
+    if(RM()||!p.animate){ p.style.opacity=0; fv.textContent="1 560 €"; return; }
+    setTimeout(()=>{
+      p.animate([{transform:"none",opacity:1},{transform:"translate(10px,90px) rotate(25deg)",opacity:0}],{duration:900,easing:"ease-in",fill:"forwards"});
+      countNum(fv,2000,1560,900,eur);
+    },700);
+  }
+  if(a==="calendar"){
+    const y=root.querySelector(".cy");
+    countNum(y,1900,1965,1600);
+  }
+  if(a==="gauge"){ const i=root.querySelector(".gauge i"); requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width="50%")); }
+  if(a==="people"){
+    const ps=[...root.querySelectorAll(".people svg")];
+    // 24 % : environ 6 personnes sur 26 ; elles apparaissent une à une
+    const idx=[2,7,11,16,19,23];
+    idx.forEach((k,n)=>setTimeout(()=>ps[k].classList.add("on"), RM()?0:400+n*250));
+  }
+  if(a==="piggy"){
+    const svg=root.querySelector(".piggy"), coins=svg.querySelector(".coins"), spill=svg.querySelector(".spill"), c=root.querySelector(".pigcount");
+    const NS="http://www.w3.org/2000/svg";
+    countNum(c,0,100,2600,v=>(v>=100?"≈ ":"")+v+" Md€");
+    if(RM()||!svg.animate) return;
+    for(let i=0;i<9;i++){
+      setTimeout(()=>{
+        const co=document.createElementNS(NS,"circle"); co.setAttribute("cx","142"); co.setAttribute("cy","0"); co.setAttribute("r","10"); co.setAttribute("fill","#FFD13C"); co.setAttribute("stroke","#C99A00"); co.setAttribute("stroke-width","2");
+        coins.appendChild(co);
+        co.animate([{transform:"translateY(-10px)"},{transform:"translateY(70px)",opacity:1},{transform:"translateY(78px)",opacity:0}],{duration:600,easing:"ease-in",fill:"forwards"});
+      }, i*260);
+    }
+    setTimeout(()=>{
+      for(let i=0;i<10;i++){
+        const co=document.createElementNS(NS,"circle"); co.setAttribute("cx","142"); co.setAttribute("cy","62"); co.setAttribute("r","9"); co.setAttribute("fill","#FFD13C"); co.setAttribute("stroke","#C99A00"); co.setAttribute("stroke-width","2");
+        spill.appendChild(co);
+        const dx=(i%2?1:-1)*(60+Math.random()*80), dy=110+Math.random()*12;
+        co.animate([{transform:"translate(0,0)"},{transform:`translate(${dx*.5}px,-30px)`,offset:.35},{transform:`translate(${dx}px,${dy}px)`}],{duration:900,easing:"ease-in",fill:"forwards"});
+      }
+    }, 2500);
+  }
+}
+
+/* --- Bande dessinée Léa et Tom --- */
+const STRIP=[
+  {t:"À la maison", b:"«Tom, va jouer au foot ! Léa, viens m’aider à mettre la table.»"},
+  {t:"Au lycée", b:"«Tom, avec tes notes, tente la spé maths ! Léa… tu es sûre ? C’est dur, tu sais.»"}
+];
+function stripHTML(k){
+  const answered=S.answered.has(S.steps[S.pos].key);
+  return `<div class="strip">${STRIP.slice(0,k+1).map((p,i)=>`<div class="panel ${i===k?"now":"past"}">${kids(i===0)}<div><h3>${p.t}</h3>${i<k||answered?`<div class="bubble say">${p.b}</div>`:`<div class="bubble ph" id="bub">💬 …</div>`}</div></div>`).join("")}</div>`;
+}
+function showBubble(k){
+  const b=V.querySelector("#bub"); if(!b) return;
+  b.textContent=STRIP[k].b; b.classList.remove("ph"); b.classList.add("say","pop");
+}
+/* Deux classes, même figure (géométrie / dessin) */
+const FIG=`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="14" width="40" height="36" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 14 L46 50 M46 14 L6 50 M46 14 L60 32 L46 50" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="26" cy="32" r="5" fill="none" stroke="currentColor" stroke-width="3"/></svg>`;
+function classesHTML(){
+  return `<div class="figure-ref" aria-hidden="true">${FIG}<span>La figure à recopier</span></div>
+   <div class="classes">${[["Classe 1","«Aujourd’hui : exercice de géométrie !»"],["Classe 2","«Aujourd’hui : exercice de dessin !»"]].map(([t,b])=>`<div class="panel">${kids(false,true)}<div><h3>${t}</h3><div class="bubble say">${b}</div></div></div>`).join("")}</div>`;
+}
+
+/* --- Les règles du post, barrées une à une --- */
+const RULES=["Ne pas pleurer","Ne jamais reculer","Ne pas demander d’aide"];
+function rulesHTML(){ return `<div class="rules" aria-label="Règles du post"><em>Le post :</em>${RULES.map((r,i)=>`<span class="${S.struck.has(i)?"x":""}">${r}</span>`).join("")}</div>`; }
+function strikeRules(list){
+  const sps=V.querySelectorAll(".rules span");
+  list.forEach((i,n)=>{ if(S.struck.has(i)) return; S.struck.add(i); const sp=sps[i]; if(sp) setTimeout(()=>sp.classList.add("x"), 300+n*500); });
+}
+
+/* --- Fil de vidéos qui accélère --- */
+const FEED=["💪 Un vrai mec ne pleure jamais","🚗 De 0 à 100 en 3 secondes","😤 Ne montre jamais tes émotions","🏋️ Abdos ou rien","🥊 Ne recule devant personne","💸 Les vrais hommes gagnent plus"];
+function feedHTML(){
+  const cols=["#335B90","#D23347","#2A4C78","#8A2433"];
+  const items=[...FEED,...FEED].map((t,i)=>`<div class="it" style="background:${cols[i%4]}">${t}</div>`).join("");
+  return `<div class="phone" aria-hidden="true"><div class="feed">${items}</div></div>`;
+}
+function startFeed(){
+  const f=V.querySelector(".phone .feed"); if(!f || RM() || !f.animate) return;
+  const a=f.animate([{transform:"translateY(0)"},{transform:"translateY(-50%)"}],{duration:22000,iterations:Infinity});
+  const iv=setInterval(()=>{ if(!f.isConnected){ clearInterval(iv); return; } a.playbackRate=Math.min(2.2,a.playbackRate*1.12); },1800);
+}
+
+/* --- Carte qui se retourne --- */
+function flipHTML(front, qm){
+  return `<div class="flip"><div class="flip-in"><div class="face front ${qm?"qm":""}">${front}</div><div class="face back"></div></div></div>`;
+}
+const head = sc => `${sc.kicker?`<p class="kicker">${sc.kicker}</p>`:""}<h1 class="q say">${sc.q}</h1>${sc.hint?`<p class="lead say">${sc.hint}</p>`:""}`;
+const tail = `<p class="msg" id="msg" aria-live="polite"></p><div id="fb"></div>`;
+
+/* ============ VISUELS ============ */
+function portraitHTML(w){
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="Portrait de ${w.n}" style="flex:none;width:110px;height:110px"><circle cx="60" cy="60" r="56" fill="${w.c}"/></svg><div><p style="margin:0;font-weight:900;font-size:1.3rem">${w.n}</p></div>`;
+}
+function photoFront(w){
+  const pic = w.img ? `<img src="${IMG[w.img]}" alt="Photo de ${w.n}">` : THOMAS_SVG;
+  return `${pic}<div class="nm">${w.n}${w.fake?"<small>Personnage fictif à remplacer</small>":""}</div>`;
+}
+function pre(sc){ return `${sc.strip!==undefined?stripHTML(sc.strip):""}${sc.rules?rulesHTML():""}`; }
+function visual(sc){
+  if(sc.visual==="p") return `<div class="flip"><div class="flip-in"><div class="face front ph">${photoFront(sc.who)}</div><div class="face back"></div></div></div>`;
+  if(sc.flip) return flipHTML("?", true);
+  if(sc.visual==="feed") return feedHTML();
+  if(sc.visual==="classes") return classesHTML();
+  if(sc.visual==="cv2"){
+    return `<div class="two" style="margin-bottom:18px">
+      <div class="cv big"><b>Hugo, 23 ans</b>Bac+2 informatique<br>Football le week-end</div>
+      <div class="cv big" id="cv-sarah"><b>Sarah, 24 ans</b>Bac+5 informatique<br>Capitaine de son équipe de handball</div></div>`;
+  }
+  return "";
+}
+const SPARK=[
+  `<svg class="spark" viewBox="0 0 150 46" aria-hidden="true"><polyline points="4,40 50,39 100,40 146,39" fill="none" stroke="currentColor" stroke-width="4"/></svg>`,
+  `<svg class="spark" viewBox="0 0 150 46" aria-hidden="true"><polyline points="4,40 50,30 100,18 146,6" fill="none" stroke="currentColor" stroke-width="4"/></svg>`,
+  `<svg class="spark" viewBox="0 0 150 46" aria-hidden="true"><polyline points="4,10 40,8 90,30 146,32" fill="none" stroke="currentColor" stroke-width="4"/></svg>`
+];
+
+/* ============ TYPES D’ÉCRANS ============ */
+const R={};
+
+R.tf = sc => {
+  V.innerHTML=`${pre(sc)}${head(sc)}${visual(sc)}<div class="two say"><button class="btn opt" data-v="1">Vrai</button><button class="btn opt" data-v="0">Faux</button></div>${tail}`;
+  bindOpts(v=>(v==="1")===sc.a, sc);
+};
+R.choice = sc => {
+  const opts=sc.options.map((o,k)=>`<button class="btn opt" data-v="${k}">${sc.visual==="spark"?SPARK[k]:""}${o}</button>`).join("");
+  V.innerHTML=`${pre(sc)}${head(sc)}${visual(sc)}<div class="stack say ${sc.options.length>3?"cols":""}">${opts}</div>${tail}`;
+  bindOpts(v=>+v===sc.correct, sc);
+  if(sc.visual==="feed") startFeed();
+};
+function bindOpts(check, sc){
+  V.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    if(check(b.dataset.v)){
+      V.querySelectorAll(".opt").forEach(x=>{x.disabled=true;x.onclick=null;});
+      b.classList.add("ok");
+      done(sc, b);
+    } else fail(b);
+  });
+}
+R.multi = sc => {
+  const opts=sc.options.map((o,k)=>`<button class="btn alt opt" aria-pressed="false" data-v="${k}">${o}</button>`).join("");
+  V.innerHTML=`${head(sc)}<div class="stack cols say" id="act">${opts}</div><button class="btn center mt" id="val">Valider</button>${tail}`;
+  V.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); b.classList.toggle("sel",on); });
+  V.querySelector("#val").onclick=()=>{
+    const sel=[...V.querySelectorAll(".opt")].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>+b.dataset.v).sort().join();
+    if(sel===[...sc.correct].sort().join()){
+      V.querySelectorAll(".opt").forEach(b=>{ b.disabled=true; if(sc.correct.includes(+b.dataset.v)) b.classList.add("ok","glow"); else b.classList.add("dim"); });
+      const v=V.querySelector("#val"); v.disabled=true;
+      done(sc, v);
+    } else fail(V.querySelector("#act"));
+  };
+};
+R.poll = sc => {
+  const opts=sc.options.map((o,k)=>`<button class="btn alt opt" aria-pressed="false" data-v="${k}">${o}</button>`).join("");
+  V.innerHTML=`${head(sc)}<div class="stack cols say" id="act">${opts}</div><button class="btn center mt" id="val">Valider</button><div id="fb"></div>`;
+  V.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    if(!sc.multi) V.querySelectorAll(".opt").forEach(x=>{x.setAttribute("aria-pressed","false");x.classList.remove("sel");});
+    const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); b.classList.toggle("sel",on);
+  });
+  V.querySelector("#val").onclick=()=>{
+    const mine=[...V.querySelectorAll(".opt")].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>+b.dataset.v);
+    if(!mine.length){ toast("Choisis au moins une réponse."); return; }
+    const val=V.querySelector("#val");
+    if(fresh()) sendData({type:"reponse", question:sc.id, valeur:mine});
+    const st=realStat(sc.id);
+    const bars=sc.options.map((o,k)=>{ const pct=st?(st.pct[k]||0):Math.round(20+Math.random()*60); return `<div class="barrow ${mine.includes(k)?"mine":""}"><i style="width:${pct}%"></i><span>${o}</span><b>${pct} %</b></div>`; }).join("");
+    V.querySelector("#act").remove();
+    V.querySelector("#fb").innerHTML=`<div class="reveal say"><p><strong>Ce qu’ont répondu tous les joueurs</strong> (en jaune, tes choix) :</p><div class="bars">${bars}</div>${statNote(st,"pourcentages")}</div><button class="btn yellow center mt" id="next">Continuer</button>`;
+    V.querySelector("#next").onclick=next;
+    award("opinion", val); val.remove();
+  };
+};
+R.slider = sc => {
+  V.innerHTML=`${head(sc)}<input type="range" min="0" max="100" value="50" id="rg" aria-label="${esc(sc.q)}"><div class="scale say"><span>${sc.left}</span><span>${sc.right}</span></div><button class="btn center mt" id="val">Valider</button><div id="fb"></div>`;
+  V.querySelector("#val").onclick=()=>{
+    const v=+V.querySelector("#rg").value, st=realStat(sc.id), avg=st?st.moyenne:Math.round(55+Math.random()*20), val=V.querySelector("#val");
+    if(fresh()) sendData({type:"reponse", question:sc.id, valeur:v});
+    V.querySelector("#rg").disabled=true;
+    V.querySelector("#fb").innerHTML=`<div class="reveal say"><p><strong>Toi</strong> en jaune, <strong>la moyenne de tous les joueurs</strong> en bleu.</p>
+      <div class="avg"><span style="left:${v}%;background:var(--yellow)"></span><span style="left:${avg}%;background:var(--blue)"></span></div>
+      <p class="mt">Ces «règles» empêchent de demander de l’aide, d’exprimer ses émotions ou de reculer devant le danger. Et ça coûte cher, à chacun et à tout le monde.</p>${statNote(st,"moyenne")}</div><button class="btn yellow center mt" id="next">Continuer</button>`;
+    V.querySelector("#next").onclick=next;
+    award("opinion", val); val.remove();
+  };
+};
+function sequence(sc, isRank){
+  const items=shuffle(sc.items);
+  V.innerHTML=`${head(sc)}${sc.tart?TART:""}<div class="slots" id="slots">${sc.items.map(()=>`<div class="slot"></div>`).join("")}</div>
+    <div class="chips say">${items.map(t=>`<button class="chip">${t}</button>`).join("")}</div>
+    <button class="btn alt center" id="reset">Recommencer</button>${tail}`;
+  let seq=[];
+  const reset=()=>{ seq=[]; V.querySelectorAll(".slot").forEach(s=>{s.textContent="";s.classList.remove("full");}); V.querySelectorAll(".chip").forEach(c=>c.hidden=false); };
+  V.querySelector("#reset").onclick=reset;
+  V.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    const slot=V.querySelectorAll(".slot")[seq.length]; slot.textContent=c.textContent; slot.classList.add("full"); c.hidden=true; seq.push(c.textContent);
+    if(seq.length!==sc.items.length) return;
+    if(isRank){
+      const rs=V.querySelector("#reset");
+      const avg=["Mes passions","Mes amis","Ma famille","Les séries et les réseaux","Mes profs","Ce que la société attend"];
+      V.querySelector("#fb").innerHTML=`<div class="reveal say"><p><strong>Le classement moyen de toutes les réponses :</strong></p><ol>${avg.map(x=>`<li>${x}</li>`).join("")}</ol><p>Et si les réseaux, la famille et la société pesaient plus qu’on ne le pense ? C’est ce qu’on va découvrir.</p><p class="demo">Démonstration : classement simulé.</p></div><button class="btn yellow center mt" id="next">Continuer</button>`;
+      V.querySelector("#next").onclick=next;
+      award("opinion", V.querySelector("#slots")); rs.remove();
+    } else if(orderOk(sc, seq)){ V.querySelector("#reset").remove(); if(sc.tart) tartine(true); done(sc, V.querySelector("#slots")); }
+    else { fail(V.querySelector("#slots")); if(sc.tart) tartine(false); setTimeout(reset,1100); }
+  });
+}
+R.rank = sc => {
+  let order=shuffle(sc.items), locked=false;
+  V.innerHTML=`${head(sc)}<ol class="dnd say" id="dnd" aria-label="Ton classement, de la plus importante à la moins importante"></ol>
+    <p class="small">Fais glisser une carte pour la déplacer, ou utilise les flèches ▲ ▼.</p>
+    <button class="btn center mt" id="val">Valider mon classement</button>${tail}`;
+  const ol=V.querySelector("#dnd");
+  const draw=focus=>{
+    ol.innerHTML=order.map((t,i)=>`<li class="dd"><span class="grip" aria-hidden="true">⠿</span><span class="t">${t}</span>${locked?"":`<span class="mv"><button class="up" aria-label="Monter : ${esc(t)}" ${i?"":"disabled"}>▲</button><button class="dn" aria-label="Descendre : ${esc(t)}" ${i<order.length-1?"":"disabled"}>▼</button></span>`}</li>`).join("");
+    if(!locked) bind();
+    if(focus) { const b=ol.children[focus[0]]?.querySelector(focus[1]); if(b && !b.disabled) b.focus(); }
+  };
+  const swap=(a,b)=>{ [order[a],order[b]]=[order[b],order[a]]; };
+  const bind=()=>{
+    [...ol.children].forEach((li,i)=>{
+      li.querySelector(".up").onclick=()=>{ swap(i,i-1); draw([i-1,".up"]); };
+      li.querySelector(".dn").onclick=()=>{ swap(i,i+1); draw([i+1,".dn"]); };
+      li.onpointerdown=e=>{
+        if(e.target.closest("button")) return;
+        e.preventDefault(); li.setPointerCapture(e.pointerId); li.classList.add("drag");
+        const gap=parseFloat(getComputedStyle(ol).rowGap)||8;
+        let y0=e.clientY;
+        li.onpointermove=ev=>{
+          let dy=ev.clientY-y0;
+          const nx=li.nextElementSibling, pv=li.previousElementSibling;
+          if(nx && dy>nx.offsetHeight/2){ ol.insertBefore(nx,li); y0+=nx.offsetHeight+gap; }
+          else if(pv && -dy>pv.offsetHeight/2){ ol.insertBefore(li,pv); y0-=pv.offsetHeight+gap; }
+          dy=ev.clientY-y0; li.style.transform=`translateY(${dy}px)`;
+        };
+        li.onpointerup=li.onpointercancel=()=>{
+          li.onpointermove=null; li.classList.remove("drag"); li.style.transform="";
+          order=[...ol.children].map(x=>x.querySelector(".t").textContent); draw();
+        };
+      };
+    });
+  };
+  draw();
+  V.querySelector("#val").onclick=()=>{
+    locked=true; ol.classList.add("locked"); draw();
+    const val=V.querySelector("#val");
+    if(fresh()) sendData({type:"reponse", question:sc.id, valeur:order});
+    const st=realStat(sc.id), ok=st && st.ordre.filter(x=>sc.items.includes(x)).length===sc.items.length;
+    const avg=ok?st.ordre.filter(x=>sc.items.includes(x)):["Mes passions","Mes amis","Ma famille","Les séries et les réseaux","Mes profs","Ce que la société attend"];
+    V.querySelector("#fb").innerHTML=`<div class="reveal say"><p><strong>Le classement moyen de toutes les réponses :</strong></p><ol>${avg.map(x=>`<li>${x}</li>`).join("")}</ol><p>Et si les réseaux, la famille et la société pesaient plus qu’on ne le pense ? C’est ce qu’on va découvrir.</p>${statNote(ok?st:null,"classement")}</div><button class="btn yellow center mt" id="next">Continuer</button>`;
+    V.querySelector("#next").onclick=next;
+    award("opinion", ol); val.remove();
+  };
+};
+R.order = sc => sequence(sc, false);
+R.sort = sc => {
+  const items=shuffle(sc.items.map((it,k)=>({...it,k}))), toys=sc.items.some(it=>it.ic);
+  V.innerHTML=`${head(sc)}<p class="lead">Touche une carte, puis la bonne case.</p>
+    <div class="chips say ${toys?"toys":""}">${items.map(it=>`<button class="chip ${it.ic?"toy":""}" data-k="${it.k}">${it.ic?TOY[it.ic]:""}<span>${it.t}</span></button>`).join("")}</div>
+    <div class="buckets">${sc.buckets.map((b,k)=>`<button class="bucket ${sc.colors?sc.colors[k]:""}" data-b="${k}"><h3>${b}</h3><span class="box ${toys?"toys":""}"></span></button>`).join("")}</div>${tail}`;
+  let sel=null, left=sc.items.length;
+  V.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ V.querySelectorAll(".chip").forEach(x=>x.classList.remove("sel")); sel=c; c.classList.add("sel"); });
+  V.querySelectorAll(".bucket").forEach(b=>b.onclick=()=>{
+    if(!sel){ toast("Touche d’abord une carte."); return; }
+    const it=sc.items[+sel.dataset.k];
+    if(it.b===+b.dataset.b){
+      b.querySelector(".box").insertAdjacentHTML("beforeend",`<span class="in ${it.ic?"mini":""}">${it.ic?TOY[it.ic]:""}${it.t}${it.i?`<small>${it.i}</small>`:""}</span>`);
+      sel.remove(); sel=null; beep(true);
+      if(--left===0) done(sc, b);
+    } else fail(sel);
+  });
+};
+R.match = sc => {
+  const right=shuffle(sc.pairs.map((p,k)=>({t:p[1],k})));
+  V.innerHTML=`${head(sc)}${MSTAGE}<div class="match say">
+    <div class="stack">${sc.pairs.map((p,k)=>`<button class="btn alt L" data-k="${k}">${sc.imgs?`<img src="${IMG[sc.imgs[k]]}" alt="">`:""}<span>${p[0]}</span></button>`).join("")}</div>
+    <div class="stack">${right.map(r=>`<button class="btn alt Rt" data-k="${r.k}">${r.t}</button>`).join("")}</div></div>${tail}`;
+  let sel=null, n=0;
+  V.querySelectorAll(".L").forEach(b=>b.onclick=()=>{ V.querySelectorAll(".L").forEach(x=>x.classList.remove("sel")); sel=b; b.classList.add("sel"); });
+  V.querySelectorAll(".Rt").forEach(b=>b.onclick=()=>{
+    if(!sel){ toast("Touche d’abord une inventrice."); return; }
+    if(sel.dataset.k===b.dataset.k){
+      const c="pair-"+n; const st=V.querySelectorAll(".mstage div")[+b.dataset.k]; if(st) st.classList.add("go"); [sel,b].forEach(x=>{x.classList.remove("sel"); x.classList.add(c); x.disabled=true;}); sel=null; beep(true);
+      if(++n===sc.pairs.length) done(sc, b);
+    } else fail(b);
+  });
+};
+R.post = () => {
+  V.innerHTML=`<h1 class="q say">Ce post circule sur les réseaux. Analyse-le.</h1>
+    <div class="post" role="img" aria-label="Post d’un influenceur : 3 règles pour être un vrai homme. Ne pas pleurer, ne jamais reculer, ne pas demander d’aide.">
+      <div class="post-h"><i aria-hidden="true"></i><div>@mascudu53<small>2,4 M d’abonnés</small></div></div>
+      <div class="post-img say" style="background-image:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.8) 100%),url(${IMG.post})"><p class="t">«3 règles pour être un vrai homme»</p><p>1. Ne pas pleurer</p><p>2. Ne jamais reculer</p><p>3. Ne pas demander d’aide</p></div>
+    </div>
+    <p class="small" style="text-align:center">Visuel d’illustration : compte inventé.</p>
+    <button class="btn yellow center mt" id="next">J’ai bien analysé l’image</button>`;
+  V.querySelector("#next").onclick=next;
+};
+R.video = sc => {
+  const player = EMBED_VIDEOS
+    ? `<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${sc.yt}?autoplay=1&cc_load_policy=1&cc_lang_pref=fr&hl=fr&rel=0&playsinline=1" title="${esc(sc.title)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
+    : `<a class="vthumb" id="vlink" href="https://www.youtube.com/watch?v=${sc.yt}&cc_load_policy=1&cc_lang_pref=fr" target="_blank" rel="noopener">${videoThumb()}<span class="cap">Regarder la vidéo (nouvel onglet)</span></a>`;
+  V.innerHTML=`<h1 class="q say">${sc.title}</h1>${player}
+    <p class="lead say">${EMBED_VIDEOS?sc.watchEmbed:sc.watchLink}</p>
+    <p class="cc say">Pas de sous-titres en français? Dans la vidéo: <b>⚙️ → Sous-titres → Traduire automatiquement → Français</b></p>
+    ${EMBED_VIDEOS?`<p class="small">La vidéo ne s’affiche pas? <a href="https://www.youtube.com/watch?v=${sc.yt}&cc_load_policy=1&cc_lang_pref=fr" target="_blank" rel="noopener" style="color:var(--blue-ink);font-weight:700">Ouvre-la sur YouTube</a>.</p>`:""}
+    <p class="src">Source : ${sc.src}</p>
+    <button class="btn yellow center mt" id="next" disabled>J’ai regardé la vidéo</button>`;
+  const myPos=S.pos, n=V.querySelector("#next");
+  const unlock=()=>{ if(S.pos!==myPos) return; n.disabled=false; n.onclick=next; };
+  const l=V.querySelector("#vlink"); if(l) l.addEventListener("click",()=>setTimeout(unlock,1500));
+  setTimeout(unlock, EMBED_VIDEOS?sc.unlock*1000:8000);
+};
+R.train = () => {
+  const names=["Thomas","Mehdi","Kevin","Yanis","Lucas","Moussa","Julien","Wei","Antoine","Karim"];
+  const studies=["École d’ingénieurs","Bac+5 informatique","École d’ingénieurs","Master data","Bac+5 informatique","École d’ingénieurs","Bac+3 informatique","École d’ingénieurs","Bac+5 informatique","École d’ingénieurs"];
+  const hobbies=["Football","Rugby","Football","Jeux vidéo","Football","Basket","Football","Escalade","Football","Rugby"];
+  V.innerHTML=`<p class="kicker">Simulation</p><h1 class="q say">Tu recrutes pour une entreprise tech. Ton IA apprend avec les 10 dernières personnes embauchées.</h1>
+    <div class="cvs">${names.map((n,k)=>`<div class="cv"><b>${n}</b>${studies[k]}<br>${hobbies[k]}</div>`).join("")}</div>
+    <button class="btn center" id="go">Entraîner l’IA</button><div id="fb"></div>`;
+  V.querySelector("#go").onclick=()=>{
+    V.querySelector("#go").remove();
+    const fb=V.querySelector("#fb"), myPos=S.pos;
+    fb.innerHTML=`<p style="font-weight:700" class="say">Apprentissage en cours…</p><div class="load"><i id="ld"></i></div>
+      <div class="kw"><span>prénom masculin</span><span>football</span><span>école d’ingénieurs</span><span>Bac+5</span></div>`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ const l=V.querySelector("#ld"); if(l) l.style.width="100%"; }));
+    V.querySelectorAll(".kw span").forEach((k,i)=>setTimeout(()=>k.classList.add("on"),500+i*450));
+    setTimeout(()=>{ if(S.pos!==myPos) return; fb.insertAdjacentHTML("beforeend",`<div class="reveal say"><p><strong>L’IA a appris.</strong> Pour elle, un «bon profil» ressemble à ces 10 personnes.</p></div><button class="btn yellow center mt" id="next">Tester mon IA</button>`); V.querySelector("#next").onclick=next; }, RM()?0:2600);
+  };
+};
+R.persona = () => {
+  const tally=[0,0,0,0]; let k=0;
+  const ask=()=>{
+    const q=PERSONA.qs[k];
+    V.innerHTML=`<p class="kicker">Bonus : question ${k+1} sur 4</p><h1 class="q say">${q.q}</h1><div class="stack say">${q.o.map((o,j)=>`<button class="btn alt opt" data-v="${j}">${o}</button>`).join("")}</div>`;
+    V.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ tally[+b.dataset.v]++; k++; k<4?ask():result(); });
+  };
+  const result=()=>{
+    const best=tally.indexOf(Math.max(...tally)), r=PERSONA.res[best];
+    V.innerHTML=`<p class="kicker">Ton profil</p><h1 class="q say">Tu es plutôt ${r.t}</h1>
+      <div class="reveal say" id="pr"><p>Deux métiers du numérique à explorer :</p><p style="font-weight:900;font-size:1.3rem">${r.m.join("<br>")}</p>
+      <p><a href="https://www.onisep.fr/decouvrir-les-metiers" target="_blank" rel="noopener" style="color:var(--blue-ink);font-weight:700">Les découvrir sur le site de l’Onisep</a></p></div>
+      <button class="btn yellow center mt" id="next">Continuer</button>`;
+    V.querySelector("#next").onclick=next;
+    award("opinion", V.querySelector("#pr"));
+  };
+  ask();
+};
+R.care = sc => {
+  V.innerHTML=`${pre(sc)}${sc.kicker?`<p class="kicker">${sc.kicker}</p>`:""}<h1 class="q say">${sc.title}</h1>
+    <div class="reveal say" style="margin-top:0"><div class="big">${sc.big}</div><p>${sc.text}</p>
+    <div class="care"><p>${sc.help}</p></div>
+    <p class="src">Source : ${sc.src}</p></div>
+    <button class="btn yellow center mt" id="next">Continuer</button>`;
+  V.querySelector("#next").onclick=next;
+  const key=S.steps[S.pos].key;
+  if(!S.answered.has(key)){ S.answered.add(key); strikeRules(sc.strike||[]); }
+};
+const FIC={
+ code:`<svg viewBox="0 0 80 80"><rect x="6" y="12" width="68" height="50" rx="6" fill="#fff" stroke="#000" stroke-width="3"/><rect x="6" y="12" width="68" height="11" rx="5" fill="#1B1B1B"/><text x="40" y="52" font-family="Montserrat,Arial" font-weight="900" font-size="20" text-anchor="middle" fill="#D23347">&lt;/&gt;</text><rect x="28" y="62" width="24" height="8" fill="#000"/><rect x="18" y="70" width="44" height="5" rx="2.5" fill="#000"/></svg>`,
+ visit:`<svg viewBox="0 0 80 80"><rect x="14" y="20" width="36" height="52" fill="#fff" stroke="#000" stroke-width="3"/><rect x="50" y="36" width="20" height="36" fill="#FFD13C" stroke="#000" stroke-width="3"/>${[0,1,2].map(r=>[0,1].map(c=>`<rect x="${20+c*14}" y="${28+r*12}" width="8" height="7" fill="#335B90"/>`).join("")).join("")}<rect x="26" y="60" width="12" height="12" fill="#D23347"/><path d="M8 72 H74" stroke="#000" stroke-width="3"/></svg>`,
+ mic:`<svg viewBox="0 0 80 80"><rect x="28" y="8" width="24" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="3"/><path d="M34 20 h12 M34 28 h12 M34 36 h12" stroke="#335B90" stroke-width="3"/><path d="M18 38 a22 22 0 0 0 44 0" fill="none" stroke="#000" stroke-width="4"/><path d="M40 60 V72 M28 72 H52" stroke="#000" stroke-width="4"/></svg>`,
+ meal:`<svg viewBox="0 0 80 80"><circle cx="40" cy="42" r="26" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="40" cy="42" r="16" fill="#FFD13C"/><path d="M8 14 V36 M4 14 V28 M12 14 V28 M4 28 h8" stroke="#000" stroke-width="3" fill="none"/><path d="M72 14 c-8 6 -8 20 0 22 V70" stroke="#000" stroke-width="3" fill="none"/></svg>`,
+ bus:`<svg viewBox="0 0 80 80"><rect x="10" y="12" width="60" height="50" rx="10" fill="#fff" stroke="#000" stroke-width="3"/><rect x="16" y="20" width="48" height="20" rx="3" fill="#335B90"/><circle cx="22" cy="52" r="4" fill="#D23347"/><circle cx="58" cy="52" r="4" fill="#D23347"/><rect x="16" y="62" width="10" height="10" rx="3" fill="#000"/><rect x="54" y="62" width="10" height="10" rx="3" fill="#000"/></svg>`,
+ laptop:`<svg viewBox="0 0 80 80"><rect x="14" y="16" width="52" height="36" rx="4" fill="#fff" stroke="#000" stroke-width="3"/><rect x="20" y="22" width="40" height="24" fill="#335B90"/><path d="M28 34 l6 6 l12 -12" fill="none" stroke="#FFD13C" stroke-width="4" stroke-linecap="round"/><path d="M6 58 H74 l-6 8 H12z" fill="#fff" stroke="#000" stroke-width="3"/></svg>`,
+ pin:`<svg viewBox="0 0 80 80"><path d="M40 72 C 22 50 16 40 16 30 a24 24 0 0 1 48 0 c0 10 -6 20 -24 42z" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="40" cy="30" r="9" fill="#D23347"/></svg>`,
+ screen:`<svg viewBox="0 0 80 80"><rect x="8" y="14" width="64" height="42" rx="5" fill="#fff" stroke="#000" stroke-width="3"/>${[[14,20],[42,20],[14,38],[42,38]].map(([x,y],k)=>`<rect x="${x}" y="${y}" width="24" height="14" rx="2" fill="${["#335B90","#FFD13C","#D23347","#335B90"][k]}"/>`).join("")}<path d="M30 56 V66 M50 56 V66 M22 68 H58" stroke="#000" stroke-width="4"/></svg>`,
+ team:`<svg viewBox="0 0 80 80">${[[20,"#D23347"],[40,"#FFD13C"],[60,"#fff"]].map(([x,c])=>`<circle cx="${x}" cy="28" r="9" fill="${c}" stroke="#000" stroke-width="3"/><path d="M${x-13} 66 V50 a13 13 0 0 1 26 0 V66z" fill="${c}" stroke="#000" stroke-width="3"/>`).join("")}</svg>`
+};
+R.flyer = sc => {
+  V.innerHTML=`<h1 class="q say">${sc.title}</h1>${sc.lead?`<p class="lead say">${sc.lead}</p>`:""}
+    ${sc.hero?`<div class="hero0 say ${sc.hero.length>6?"long":""}"><b>${sc.hero}</b>${sc.heroSub?`<span>${sc.heroSub}</span>`:""}</div>`:""}
+    <div class="flyer say">${sc.cards.map(c=>`<div class="fcard"><div class="vis" aria-hidden="true">${FIC[c.ic]||""}</div><div class="tx"><b>${c.h}</b>${c.t}</div></div>`).join("")}</div>
+    ${sc.note?`<p class="fnote say">${sc.note}</p>`:""}
+    ${sc.insta?`<a class="insta" href="${sc.insta.u}" target="_blank" rel="noopener"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg></i><span>${sc.insta.h}<small>${sc.insta.t}</small></span></a>`:""}
+    ${sc.cta?`<a class="cta" href="${sc.cta.u}" target="_blank" rel="noopener">🚀 ${sc.cta.t} !<small>${sc.cta.sub}</small></a>`:""}
+    <button class="btn ${sc.cta?"alt":"yellow"} center mt" id="next">Continuer</button>`;
+  V.querySelector("#next").onclick=next;
+};
+R.info = sc => {
+  V.innerHTML=`<h1 class="q say">${sc.title}</h1>${sc.lead?`<p class="lead say">${sc.lead}</p>`:""}
+    ${sc.tag?`<span class="tag">${sc.tag}</span>`:""}
+    <ul class="list say">${sc.items.map(i=>`<li>${i}</li>`).join("")}</ul>
+    ${sc.note?`<div class="frame mt"><p>${sc.note}</p></div>`:""}
+    ${sc.link?`<a class="btn mt center" href="${sc.link.u}" target="_blank" rel="noopener">${sc.link.t}</a>`:""}
+    <button class="btn yellow center mt" id="next">Continuer</button>`;
+  V.querySelector("#next").onclick=next;
+};
+
+
+/* Ordre juste : soit l’ordre exact, soit toutes les contraintes «avant / après» respectées */
+function orderOk(sc, seq){
+  if(!sc.before) return seq.join("|")===sc.items.join("|");
+  const pos=sc.items.map(t=>seq.indexOf(t));
+  return sc.before.every(([a,b])=>pos[a]<pos[b]);
+}
+const TART=`<svg class="tart" viewBox="0 0 180 100" aria-hidden="true">
+  <ellipse cx="90" cy="90" rx="78" ry="9" fill="#C9D3E0"/><ellipse cx="90" cy="88" rx="62" ry="6" fill="#E6ECF4"/>
+  <g class="tartine">
+   <path d="M52 86 V46 a17 17 0 0 1 6 -32 h64 a17 17 0 0 1 6 32 V86 z" fill="#D9A055" stroke="#8A5A2B" stroke-width="3"/>
+   <path d="M59 80 V47 a11 11 0 0 1 4 -24 h54 a11 11 0 0 1 4 24 V80 z" fill="#F6E2B3"/>
+   <path class="spread" d="M63 76 V49 a8 8 0 0 1 3 -19 h48 a8 8 0 0 1 3 19 V76 z" fill="#6B3518" opacity="0"/>
+  </g>
+  <g class="knife" opacity="0"><rect x="120" y="20" width="44" height="8" rx="4" fill="#B8C2CF" transform="rotate(-25 142 24)"/><rect x="150" y="6" width="22" height="9" rx="4" fill="#333" transform="rotate(-25 161 10)"/></g></svg>`;
+function tartine(ok){
+  const g=V.querySelector(".tartine"), sp=V.querySelector(".spread"), kn=V.querySelector(".knife");
+  if(!g) return;
+  if(RM() || !g.animate){ if(ok) sp.setAttribute("opacity","1"); return; }
+  g.style.transformBox="fill-box"; g.style.transformOrigin="50% 100%";
+  if(ok){
+    kn.animate([{opacity:0,transform:"translate(0,0)"},{opacity:1,transform:"translate(-30px,30px)",offset:.3},{opacity:1,transform:"translate(-60px,40px)",offset:.6},{opacity:0,transform:"translate(-20px,10px)"}],{duration:1000,easing:"ease-in-out"});
+    sp.animate([{opacity:0},{opacity:0,offset:.3},{opacity:1}],{duration:900,fill:"forwards"});
+    g.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(0) scale(1)",offset:.7},{transform:"translateY(-14px) scale(1.06)",offset:.85},{transform:"translateY(0) scale(1)"}],{duration:1300,easing:"ease-out"});
+  } else {
+    g.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:"translate(20px,-40px) rotate(-90deg)",opacity:1,offset:.35},{transform:"translate(70px,40px) rotate(-180deg)",opacity:0,offset:.8},{transform:"translate(0,0)",opacity:0},{transform:"translate(0,0)",opacity:1}],{duration:1100,easing:"ease-in"});
+  }
+}
+const MSTAGE=`<div class="mstage" aria-hidden="true">
+  <div><svg viewBox="0 0 56 56"><path class="arc a3" d="M8 26 a28 28 0 0 1 40 0" fill="none" stroke="#335B90" stroke-width="5" stroke-linecap="round"/><path class="arc a2" d="M15 33 a18 18 0 0 1 26 0" fill="none" stroke="#335B90" stroke-width="5" stroke-linecap="round"/><path class="arc" d="M22 40 a8 8 0 0 1 12 0" fill="none" stroke="#335B90" stroke-width="5" stroke-linecap="round"/><circle cx="28" cy="47" r="4" fill="#335B90"/></svg><span>Wifi</span></div>
+  <div><svg viewBox="0 0 56 56"><g class="rocket"><path d="M28 6 c8 8 10 18 8 30 h-16 c-2 -12 0 -22 8 -30z" fill="#D23347"/><circle cx="28" cy="22" r="4" fill="#fff"/><path d="M20 36 l-6 8 h8z M36 36 l6 8 h-8z" fill="#335B90"/><path class="flame" style="transform-origin:28px 38px" d="M23 38 h10 l-5 12z" fill="#FFD13C"/></g></svg><span>Apollo 11</span></div>
+  <div><svg viewBox="0 0 56 56"><g class="code"><rect x="8" y="12" width="30" height="5" rx="2.5" fill="#335B90"/><rect x="14" y="22" width="32" height="5" rx="2.5" fill="#FFD13C"/><rect x="14" y="32" width="22" height="5" rx="2.5" fill="#D23347"/><rect x="8" y="42" width="26" height="5" rx="2.5" fill="#335B90"/></g></svg><span>Programme</span></div>
+  <div><svg viewBox="0 0 56 56"><rect x="6" y="10" width="44" height="30" rx="4" fill="#335B90"/><rect x="10" y="14" width="36" height="22" rx="2" fill="#8FB0DD"/><g class="vcall"><circle cx="28" cy="22" r="5" fill="#D23347"/><path d="M19 36 a9 8 0 0 1 18 0z" fill="#D23347"/></g><rect x="36" y="16" width="8" height="6" rx="1.5" fill="#FFD13C"/><path d="M22 40 h12 l2 6 h-16z" fill="#335B90"/></svg><span>Appel vidéo</span></div>
+</div>`;
+
+R.swipe = sc => {
+  V.innerHTML=`${head(sc)}<div class="deck" id="deck"></div><div class="cardfb" id="cfb" hidden></div>
+    <div class="swipe-btns" id="sbtn"><button class="btn alt" id="bf">‹ Faux</button><button class="btn alt" id="bv">Vrai ›</button></div>${tail}`;
+  const deck=V.querySelector("#deck"); let i=0;
+  const cards=[...sc.cards].reverse();
+  deck.innerHTML=cards.map(c=>`<div class="card"><span class="lbl f">FAUX</span><span class="lbl v">VRAI</span><span>${c.t}</span></div>`).join("");
+  const top=()=>deck.lastElementChild;
+  const decide=v=>{
+    const el=top(); if(!el) return;
+    const c=sc.cards[i];
+    if(c.a===v){
+      beep(true);
+      const out=()=>{
+        el.remove(); i++;
+        const last=i===sc.cards.length, cfb=V.querySelector("#cfb"), m=V.querySelector("#msg"); if(m) m.textContent="";
+        deck.hidden=true; V.querySelector("#sbtn").hidden=true; cfb.hidden=false;
+        cfb.innerHTML=`<div class="reveal say" style="margin-top:0"><div class="verdict">✅ ${c.a?"Vrai":"Faux"} !</div><p class="stmt">«${c.t}»</p><p>${c.r}</p><p class="small">Carte ${i} sur ${sc.cards.length}</p></div>${last?"":`<button class="btn yellow center mt" id="nc">Carte suivante ›</button>`}`;
+        if(last){ done(sc, cfb); return; }
+        const nc=V.querySelector("#nc"); nc.focus({preventScroll:true});
+        nc.onclick=()=>{ cfb.hidden=true; cfb.innerHTML=""; deck.hidden=false; V.querySelector("#sbtn").hidden=false; bind(); };
+      };
+      if(RM()||!el.animate) out();
+      else el.animate([{transform:el.style.transform||"none"},{transform:`translateX(${v?520:-520}px) rotate(${v?30:-30}deg)`,opacity:0}],{duration:380,easing:"ease-in",fill:"forwards"}).onfinish=out;
+    } else {
+      el.style.transform=""; fail(el);
+    }
+  };
+  const bind=()=>{
+    const el=top(); if(!el) return;
+    let x0=null, dx=0;
+    const lv=el.querySelector(".lbl.v"), lf=el.querySelector(".lbl.f");
+    el.onpointerdown=e=>{ x0=e.clientX; dx=0; el.setPointerCapture(e.pointerId); el.style.transition="none"; };
+    el.onpointermove=e=>{ if(x0===null) return; dx=e.clientX-x0; el.style.transform=`translateX(${dx}px) rotate(${dx/14}deg)`; lv.style.opacity=Math.max(0,dx/90); lf.style.opacity=Math.max(0,-dx/90); };
+    el.onpointerup=el.onpointercancel=()=>{ if(x0===null) return; x0=null; el.style.transition="transform .25s"; lv.style.opacity=0; lf.style.opacity=0;
+      if(Math.abs(dx)>90) decide(dx>0); else el.style.transform=""; };
+  };
+  V.querySelector("#bv").onclick=()=>decide(true);
+  V.querySelector("#bf").onclick=()=>decide(false);
+  bind();
+};
+
+R.draw = sc => {
+  const X=y=>20+(y-1970)*5.2, Y=p=>140-p*2.4;
+  const TRUE=[[1970,28],[1980,37],[1985,40],[1990,35],[2000,27],[2010,21],[2020,20]];
+  const truePts=TRUE.map(([a,b])=>`${X(a)},${Y(b)}`).join(" ");
+  V.innerHTML=`${head(sc)}<div class="drawbox">
+    <svg viewBox="-12 0 312 160" id="dz" role="img" aria-label="Zone de dessin : part de femmes dans l’informatique de 1970 à 2020">
+      <line x1="20" y1="140" x2="290" y2="140" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="20" y1="20" x2="20" y2="140" stroke="currentColor" stroke-width="1.5"/>
+      <line x1="20" y1="${Y(50)}" x2="290" y2="${Y(50)}" stroke="currentColor" stroke-dasharray="3 4" opacity=".4"/>
+      <text x="24" y="${Y(50)-4}" font-size="9" fill="currentColor">50 %</text>
+      ${[10,20,30,40].map(p=>`<line x1="16" y1="${Y(p)}" x2="290" y2="${Y(p)}" stroke="currentColor" stroke-width=".6" opacity=".18"/><line x1="16" y1="${Y(p)}" x2="20" y2="${Y(p)}" stroke="currentColor" stroke-width="1.5"/><text x="14" y="${Y(p)+3}" font-size="8" text-anchor="end" fill="currentColor">${p} %</text>`).join("")}
+      ${[1970,1980,1990,2000,2010,2020].map(a=>`<text x="${X(a)}" y="154" font-size="9" text-anchor="middle" fill="currentColor">${a}</text>`).join("")}
+      <polyline id="mine" fill="none" stroke="#FFD13C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points=""/>
+      <polyline id="real" fill="none" stroke="#D23347" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="${truePts}" style="visibility:hidden"/>
+    </svg>
+    <div class="lg"><span><i style="background:#FFD13C"></i>Ta courbe</span><span><i style="background:#D23347"></i>La vraie (tendance simplifiée)</span></div></div>
+    <button class="btn alt center mt" id="clr">Effacer</button>
+    <button class="btn center mt" id="val">Voir la vraie courbe</button><div id="fb"></div>`;
+  const svg=V.querySelector("#dz"), mine=V.querySelector("#mine"); let pts=[], drawing=false, locked=false;
+  const pt=e=>{ const r=svg.getBoundingClientRect(); return [ (e.clientX-r.left)/r.width*312-12, (e.clientY-r.top)/r.height*160 ]; };
+  svg.onpointerdown=e=>{ if(locked) return; drawing=true; pts=[pt(e)]; svg.setPointerCapture(e.pointerId); mine.setAttribute("points",""); };
+  svg.onpointermove=e=>{ if(!drawing) return; const [x,y]=pt(e); if(x<20||x>290) return; pts.push([x,Math.max(20,Math.min(140,y))]); mine.setAttribute("points",pts.map(p=>p.join(",")).join(" ")); };
+  svg.onpointerup=svg.onpointercancel=()=>{ drawing=false; };
+  V.querySelector("#clr").onclick=()=>{ if(locked) return; pts=[]; mine.setAttribute("points",""); };
+  V.querySelector("#val").onclick=()=>{
+    locked=true; const val=V.querySelector("#val"); V.querySelector("#clr").remove();
+    const real=V.querySelector("#real"); real.style.visibility="visible";
+    const L=real.getTotalLength ? real.getTotalLength() : 400;
+    real.style.strokeDasharray=L; real.style.strokeDashoffset=RM()?0:L;
+    if(!RM()) real.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:1600,easing:"ease-in-out",fill:"forwards"});
+    setTimeout(()=>done(sc, val, "opinion"), RM()?0:1500);
+    val.disabled=true;
+  };
+};
+
+/* ============ COLLECTE ANONYME (Google Sheets) ============ */
+let STATS=null;
+function loadStats(){
+  if(!SHEET_URL) return;
+  const ctl=("AbortController" in window)?new AbortController():null; if(ctl) setTimeout(()=>ctl.abort(),6000);
+  fetch(SHEET_URL+"?action=stats",{signal:ctl?ctl.signal:undefined}).then(r=>r.json()).then(d=>{ STATS=d; }).catch(()=>{});
+}
+function sendData(d){
+  if(!SHEET_URL) return;
+  try{ fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...d, version:VERSION})}).catch(()=>{}); }catch(e){}
+}
+const realStat=k=>STATS && STATS[k] && STATS[k].n>=STATS_MIN ? STATS[k] : null;
+const fresh=()=>!S.answered.has(S.steps[S.pos].key);
+const statNote=(st,what)=>st?`<p class="demo">Résultats réels de ${st.n} joueurs, réponses anonymes.</p>`:`<p class="demo">Démonstration : ${what} simulé${what.endsWith("s")?"s":""}.</p>`;
+
+/* ============ TYPOGRAPHIE : pas d’espace avant ? ! : ; ============ */
+const PUNCT=/[   ]+(?=[?!:;])/g;
+function fixTypo(root){
+  const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while((n=w.nextNode())){ const v=n.nodeValue; if(PUNCT.test(v)){ PUNCT.lastIndex=0; n.nodeValue=v.replace(PUNCT,""); } PUNCT.lastIndex=0; }
+}
+new MutationObserver(ms=>{ for(const m of ms){ if(m.type==="characterData") fixTypo(m.target.parentNode||document.body); else m.addedNodes.forEach(x=>{ if(x.nodeType===3||x.nodeType===1) fixTypo(x.nodeType===3?x.parentNode:x); }); } })
+  .observe(document.body,{childList:true,subtree:true,characterData:true});
+fixTypo(document.body);
+/* ============ NAVIGATION ============ */
+function go(n){
+  stopSpeak();
+  S.pos=Math.max(0,Math.min(n,S.steps.length-1));
+  const st=S.steps[S.pos];
+  app.innerHTML=`<button class="back" id="back" ${S.pos===0?"disabled":""}>‹ Retour</button><div id="scr"></div>`;
+  V=$("#scr");
+  $("#back").onclick=()=>go(S.pos-1);
+  S.tries=0; S.t0=Date.now();
+  setBar();
+  if(st.sc && ["rank","slider","poll"].includes(st.sc.type)) loadStats(); // moyennes à jour avant chaque question d’opinion
+  ({login, mission, rules, intro:levelIntro, end:levelEnd, feedback, finale, screen:()=>R[st.sc.type](st.sc)})[st.k](st);
+  app.focus({preventScroll:true}); window.scrollTo(0,0);
+}
+const next=()=>go(S.pos+1);
+
+function levelIntro(st){
+  const L=st.L;
+  V.innerHTML=`${L.ill?ILL[L.ill]:'<div class="chev" aria-hidden="true">&lt;/&gt;</div>'}
+    <p class="kicker say">${L.jit?"Bonus":`Niveau ${LV.indexOf(L)+1} sur ${NB}`}</p>
+    <h1 class="q say">${L.title}</h1>
+    ${L.bug?`<p class="lead say">Bug à corriger : <span class="bug">${L.bug}</span></p>`:""}
+    <p class="lead say">${L.mission}</p>
+    <button class="btn yellow center mt" id="go">${L.jit?"Découvrir":"Lancer le niveau"}</button>`;
+  V.querySelector("#go").onclick=()=>L.jit?fireworks(next):countdown(next);
+}
+function fireworks(cb){
+  if(RM() || !document.body.animate){ cb(); return; }
+  const d=document.createElement("div"); d.className="fw"; d.setAttribute("aria-hidden","true");
+  d.innerHTML=`<div class="ttl">JUMP IN TECH<small>Ton été dans la tech</small></div>`; document.body.appendChild(d);
+  d.querySelector(".ttl").animate([{transform:"scale(.3)",opacity:0,filter:"blur(8px)"},{transform:"scale(1.08)",opacity:1,filter:"blur(0)",offset:.55},{transform:"scale(1)",opacity:1}],{duration:1100,delay:500,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"});
+  const cols=["#FFD13C","#D23347","#7CA4D8","#FFFFFF","#22C55E"], W=innerWidth, H=innerHeight;
+  const burst=(x,y,col)=>{
+    for(let i=0;i<26;i++){
+      const p=document.createElement("i"); p.style.left=x+"px"; p.style.top=y+"px"; p.style.background=col; p.style.boxShadow=`0 0 8px ${col}`; d.appendChild(p);
+      const a=i/26*Math.PI*2, r=70+Math.random()*80;
+      p.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*r}px), calc(-50% + ${Math.sin(a)*r+30}px)) scale(.4)`,opacity:0}],{duration:1100+Math.random()*300,easing:"cubic-bezier(.1,.7,.3,1)",fill:"forwards"});
+    }
+  };
+  const spots=[[.25,.3],[.75,.28],[.5,.18],[.18,.7],[.82,.68],[.5,.82]];
+  spots.forEach(([fx,fy],k)=>setTimeout(()=>{ if(d.isConnected){ burst(fx*W,fy*H,cols[k%cols.length]); sparkle(k); } }, k*330));
+  setTimeout(()=>{ d.animate([{opacity:1},{opacity:0}],{duration:350,fill:"forwards"}).onfinish=()=>{ d.remove(); cb(); }; }, 2700);
+}
+function sparkle(k){
+  if(!S.sound) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const now=actx.currentTime, f=[784,988,1175,1319,1568,1760][k%6];
+    const o=actx.createOscillator(), g=actx.createGain(); o.type="sine"; o.frequency.setValueAtTime(f,now); o.frequency.exponentialRampToValueAtTime(f*1.5,now+.25);
+    g.gain.setValueAtTime(.08,now); g.gain.exponentialRampToValueAtTime(.001,now+.4); o.connect(g).connect(actx.destination); o.start(now); o.stop(now+.42);
+  }catch(e){}
+}
+function countdown(cb){
+  if(RM()){ cb(); return; }
+  const d=document.createElement("div"); d.className="count"; d.setAttribute("aria-live","assertive"); document.body.appendChild(d);
+  let n=3; const tick=()=>{ if(n===0){ d.remove(); cb(); return; } d.textContent=n; beep(n===1); n--; setTimeout(tick,700); }; tick();
+}
+function board(limit){
+  const all=[...S.fakes.map(f=>({n:f.n,s:f.s})), {n:S.avatar+" "+S.pseudo, s:S.score, me:true}].sort((a,b)=>b.s-a.s);
+  const myRank=all.findIndex(x=>x.me)+1;
+  let rows=all.slice(0,limit).map((x,k)=>`<li class="${x.me?"me":""}"><span class="r">${k+1}</span><span class="n">${esc(x.n)}</span><span class="s">${x.s}</span></li>`).join("");
+  if(myRank>limit) rows+=`<li class="me"><span class="r">${myRank}</span><span class="n">${esc(S.avatar+" "+S.pseudo)}</span><span class="s">${S.score}</span></li>`;
+  return {html:`<ol class="board">${rows}</ol><p class="demo">Démonstration : les scores des autres joueurs sont simulés.</p>`, all};
+}
+function levelEnd(st){
+  const L=st.L;
+  if(!S.ended.has(L)){ S.ended.add(L); const n=L.screens.length; S.fakes.forEach(f=>f.s+=Math.round(n*110*(0.5+Math.random()*0.5))); beep(true); }
+  const last=S.steps.findIndex(s=>s===st)===S.steps.length-3 || !S.steps.slice(S.pos+1).some(s=>s.k==="intro");
+  V.innerHTML=`${ILL.endbug}
+    <h1 class="q say">Bug corrigé !</h1>
+    <p class="lead say"><span class="bug fixed">${L.bug}</span></p>
+    <div class="badge say"><span class="b" aria-hidden="true">🏅</span><span>Nouveau grade : ${L.grade}</span></div>
+    <div class="hatch" aria-hidden="true"></div>
+    <h2 style="margin:0 0 10px">Classement de tous les joueurs</h2>${board(5).html}
+    <button class="btn yellow center mt" id="go">${last?"Terminer la mission":"Niveau suivant"}</button>`;
+  V.querySelector("#go").onclick=next;
+}
+
+/* ============ ACCUEIL ============ */
+/* ============ MENTIONS LÉGALES ============ */
+function openLegal(){
+  const opener=document.activeElement;
+  const d=document.createElement("div"); d.className="legal"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); d.setAttribute("aria-labelledby","mlt");
+  d.innerHTML=`<div class="box"><button class="x" aria-label="Fermer les mentions légales">✕</button>
+    <h2 id="mlt">Mentions légales</h2>
+    <h3>Éditeur</h3>
+    <p>Association BECOMTECH<br>Numéro RNA : W751237433 – N° de parution : 20190009<br>7 B Rue Riquet, 75019 Paris</p>
+    <h3>Direction de la publication</h3>
+    <p>Lisa Fouilleul – <a href="mailto:jumpintech@becomtech.fr">jumpintech@becomtech.fr</a></p>
+    <h3>Hébergeur</h3>
+    <p>GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis</p>
+    <h3>Données et cookies</h3>
+    <ul>
+      <li><b>Pas de compte, pas de cookie de suivi.</b> Ce jeu ne dépose aucun cookie publicitaire ni de mesure d’audience. Ton pseudo et ton avatar restent sur ton appareil : ils ne sont jamais envoyés.</li>
+      <li><b>Réponses anonymes.</b> Tes réponses aux trois questions d’opinion (écrans 2.1, 3.2 et 5.1) et ton avis de fin de partie sont envoyés sans ton pseudo dans un tableur Google Sheets géré par BECOMTECH. Ils servent uniquement à calculer les résultats de tous les joueurs et à améliorer le jeu. N’écris pas ton nom ni d’information personnelle dans ton avis.</li>
+      <li><b>Vidéo YouTube.</b> L’écran 4.6 contient une vidéo YouTube, en mode «confidentialité renforcée». Quand tu la lances, YouTube (Google) peut déposer des cookies et collecter des données selon sa <a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener">politique de confidentialité</a>.</li>
+      <li><b>Liens externes.</b> Les liens vers d’autres sites (Onisep, CIDJ, Instagram, BECOMTECH…) s’ouvrent dans un nouvel onglet. Ces sites appliquent leurs propres règles.</li>
+      <li><b>Une question?</b> Écris à <a href="mailto:jumpintech@becomtech.fr">jumpintech@becomtech.fr</a>.</li>
+    </ul></div>`;
+  document.body.appendChild(d);
+  const close=()=>{ d.remove(); document.removeEventListener("keydown",esc_); if(opener&&opener.focus) opener.focus(); };
+  const esc_=e=>{ if(e.key==="Escape") close(); };
+  d.querySelector(".x").onclick=close;
+  d.onclick=e=>{ if(e.target===d) close(); };
+  document.addEventListener("keydown",esc_);
+  d.querySelector(".x").focus();
+}
+function login(){
+  V.innerHTML=`${ILL.hero}
+    <h1 class="q">Débugge les clichés</h1>
+    <p class="lead say">Une mission de 30 minutes sur les clichés, l’égalité et les métiers du numérique.</p>
+    <label class="f" for="ps">Ton pseudo</label><input type="text" id="ps" maxlength="16" autocomplete="off" placeholder="Pas ton vrai nom" value="${esc(S.pseudo)}">
+    <p class="f">Ton avatar</p>
+    <div class="avatars">${AVATARS.map(a=>`<button aria-pressed="${a===S.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("")}</div>
+    ${SHEET_URL?`<p class="small">Tes réponses aux questions d’opinion et ton avis final sont enregistrés de façon anonyme, sans ton pseudo, pour calculer les résultats de tous les joueurs.</p>`:""}
+    <button class="btn yellow center mt" id="go">Entrer</button>
+    <button class="linkbtn" id="ml" type="button">Mentions légales</button>`;
+  V.querySelector("#ml").onclick=openLegal;
+  V.querySelectorAll(".avatars button").forEach(b=>b.onclick=()=>{ V.querySelectorAll(".avatars button").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); S.avatar=b.textContent; });
+  V.querySelector("#go").onclick=()=>{
+    const ps=V.querySelector("#ps").value.trim();
+    if(!ps){ toast("Choisis un pseudo pour entrer."); V.querySelector("#ps").focus(); return; }
+    S.pseudo=ps; next();
+  };
+}
+function mission(){
+  V.innerHTML=`<div class="chev" aria-hidden="true">&lt;/&gt;</div>
+    <h1 class="q say">Bienvenue dans l’équipe, ${esc(S.pseudo)}.</h1>
+    <p class="lead say">Des bugs se cachent dans nos têtes : des clichés qui décident à notre place de ce qu’on peut faire ou pas. Ta mission : en corriger ${NB}.</p>
+    <ol class="map say" aria-label="Les bugs à corriger">${LV.map((L,k)=>`<li class="${L.jit?"bonus":""}" style="animation-delay:${k*.08}s"><div class="pic"><span class="n">${L.jit?"+":k+1}</span>${ILL[L.ill]}</div>
+      <div class="tx">${L.jit?`<b>Bonus JUMP IN TECH</b><span>${L.mission}</span>`:`<b>${L.bug}</b>`}</div></li>`).join("")}</ol>
+    <div class="badge say"><span class="b" aria-hidden="true">${S.avatar}</span><span>Ton grade de départ : Stagiaire</span></div>
+    <button class="btn yellow center mt" id="go">J’accepte la mission</button>`;
+  V.querySelector("#go").onclick=next;
+}
+function rules(){
+  V.innerHTML=`<h1 class="q say">Avant de commencer</h1>
+    <ul class="list say">
+      <li>✅ Tu as le droit de te tromper. C’est même le but : on teste nos idées reçues.</li>
+      <li>🔁 Une erreur, et tu réessaies. Une bonne réponse du premier coup rapporte plus de points.</li>
+      <li>🔊 Le bouton en haut lit l’écran à voix haute. Touche ⏹ pour arrêter la lecture.</li>
+      <li>‹ Le bouton Retour te ramène à l’écran précédent.</li>
+    </ul>
+    <button class="btn yellow center mt" id="go">C’est parti!</button>`;
+  V.querySelector("#go").onclick=next;
+}
+
+/* ============ FIN ============ */
+let NOTE=0;
+function feedback(){
+  V.innerHTML=`<h1 class="q say">Mission accomplie ! Une dernière chose : ton avis.</h1>
+    <p class="f">Ta note pour ce parcours</p>
+    <div class="stars" role="radiogroup" aria-label="Note sur 5">${[1,2,3,4,5].map(n=>`<button role="radio" aria-checked="${n===NOTE}" aria-label="${n} sur 5" data-n="${n}" class="${n<=NOTE?"on":""}">★</button>`).join("")}</div>
+    <label class="check"><input type="checkbox" id="c1" ${S.fbC[0]?"checked":""}> J’ai appris quelque chose</label>
+    <label class="check"><input type="checkbox" id="c2" ${S.fbC[1]?"checked":""}> Ça m’a fait changer d’avis sur quelque chose</label>
+    <label class="check"><input type="checkbox" id="c3" ${S.fbC[2]?"checked":""}> Le numérique m’intéresse plus qu’avant</label>
+    <label class="f" for="fr">Ton avis en quelques mots (obligatoire)</label><textarea id="fr" rows="3" required placeholder="Ce que tu as aimé, ce qui t’a surpris·e, ce qu’on pourrait améliorer…">${esc(S.fbText)}</textarea>
+    <p class="small">Ton avis est envoyé sans ton pseudo.</p>
+    <p class="small" id="need" aria-live="polite"></p>
+    <button class="btn yellow center mt" id="go" disabled>Voir le podium</button>`;
+  const fr=V.querySelector("#fr"), goB=V.querySelector("#go"), need=V.querySelector("#need");
+  const check=()=>{ S.fbText=fr.value; const ok=NOTE>0 && fr.value.trim().length>=2; goB.disabled=!ok; need.textContent=ok?"":(NOTE?"Écris quelques mots pour voir le podium.":"Choisis une note et écris quelques mots pour voir le podium."); };
+  fr.oninput=check; check();
+  ["c1","c2","c3"].forEach((id,k)=>V.querySelector("#"+id).onchange=e=>{ S.fbC[k]=e.target.checked; });
+  V.querySelectorAll(".stars button").forEach(b=>b.onclick=()=>{ NOTE=+b.dataset.n; V.querySelectorAll(".stars button").forEach(x=>{ x.classList.toggle("on",+x.dataset.n<=NOTE); x.setAttribute("aria-checked",+x.dataset.n===NOTE); }); check(); });
+  V.querySelector("#go").onclick=()=>{
+    if(!S.avisSent){ S.avisSent=true; sendData({type:"avis", note:NOTE, appris:S.fbC[0], changeAvis:S.fbC[1], interet:S.fbC[2], texte:S.fbText.trim()}); }
+    next();
+  };
+}
+function finale(){
+  const {all}=board(5), top=all.slice(0,3), order=[1,0,2], heights={0:150,1:110,2:80};
+  const myRank=all.findIndex(x=>x.me)+1;
+  const col={0:["var(--yellow)","#000"],1:["var(--blue)","#fff"],2:["var(--red)","#fff"]};
+  V.innerHTML=`<h1 class="q say">Le podium de tous les joueurs</h1>
+    <div class="podium">${order.map(k=>top[k]?`<div><p style="margin:0 0 6px">${esc(top[k].n)}<br>${top[k].s} XP</p><span style="height:${heights[k]}px;background:${col[k][0]};color:${col[k][1]}">${k+1}</span></div>`:"").join("")}</div>
+    <div class="diploma say"><div class="a">${S.avatar}</div><p style="margin:4px 0;font-weight:700">${esc(S.pseudo)}, ${myRank}<sup>e</sup> sur ${all.length}, ${S.score} XP</p><div class="g">Lead Tech</div><p class="small" style="margin:6px 0 0">${NB} bugs corrigés</p></div>
+    <div class="reveal say" style="margin-bottom:22px"><p><strong>Avant le débrief :</strong> note sur ta feuille une chose qui t’a surpris·e.</p></div>
+    <h2 style="margin:0 0 10px">Pour aller plus loin</h2>
+    <div class="tiles">
+      ${VERSION==="jit"?`<a class="tile jit" href="https://becomtech.fr" target="_blank" rel="noopener">JUMP IN TECH<small>Préinscris-toi au programme gratuit de cet été.</small></a>`:""}
+      <a class="tile" href="https://www.onisep.fr/decouvrir-les-metiers" target="_blank" rel="noopener">Onisep<small>Toutes les fiches métiers</small></a>
+      <a class="tile" href="https://www.cidj.com/metiers/metiers-par-secteur" target="_blank" rel="noopener">CIDJ<small>Les métiers par secteur</small></a>
+      <a class="tile" href="https://www.concepteursdavenirs.fr/travailler-dans-le-numerique" target="_blank" rel="noopener">Concepteurs d’Avenirs<small>Travailler dans le numérique</small></a>
+      <a class="tile" href="https://podcast.ausha.co/suis-ta-voix/bande-annonce" target="_blank" rel="noopener">🎧 Suis ta Voix!<small>Le podcast des ambassadrices BECOMTECH</small></a>
+    </div>
+    <button class="btn alt center mt" id="again">Recommencer avec un autre pseudo</button>`;
+  V.querySelector("#again").onclick=()=>{ S.score=0; S.shown=0; S.streak=0; updateCombo(); NOTE=0; S.fbText=""; S.fbC=[false,false,false]; S.avisSent=false; loadStats(); S.answered.clear(); S.ended.clear(); S.struck=new Set(); S.fakes.forEach(f=>f.s=0); S.pseudo=""; go(0); };
+}
+
+loadStats();
+go(0);
+</script>
+</body>
+</html>
